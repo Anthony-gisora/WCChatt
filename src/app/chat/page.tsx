@@ -88,34 +88,34 @@ export default function ChatPage() {
   const friendships = friendshipsData || [];
   const notifications = notificationsData || [];
 
-  const chatListUsers = useMemo(() => {
-    if (!user || !users || !friendships) return [];
-    
-    const activeContactUids = new Set();
-    friendships.forEach(f => {
-      const otherUid = f.uids.find((id: string) => id !== user.uid);
-      if (otherUid) activeContactUids.add(otherUid);
-    });
+  // Set of all UIDs the user has any friendship record with
+  const anyFriendshipUids = useMemo(() => {
+    if (!user) return new Set<string>();
+    return new Set(friendships.map(f => f.uids.find((id: string) => id !== user.uid)));
+  }, [friendships, user]);
 
-    const list = users.filter(u => activeContactUids.has(u.id));
-    
+  // Set of UIDs with accepted friendships
+  const acceptedFriendUids = useMemo(() => {
+    if (!user) return new Set<string>();
+    return new Set(
+      friendships
+        .filter(f => f.status === 'accepted')
+        .map(f => f.uids.find((id: string) => id !== user.uid))
+    );
+  }, [friendships, user]);
+
+  const chatListUsers = useMemo(() => {
+    if (!user || !users || !anyFriendshipUids) return [];
+    const list = users.filter(u => anyFriendshipUids.has(u.id));
     if (!searchQuery) return list;
     const q = searchQuery.toLowerCase();
     return list.filter(u => u.displayName?.toLowerCase().includes(q));
-  }, [users, user, searchQuery, friendships]);
+  }, [users, user, searchQuery, anyFriendshipUids]);
 
-  // Specific list for Stories (Friends only)
   const friendsForStories = useMemo(() => {
-    if (!user || !users || !friendships) return [];
-    const friendUids = new Set();
-    friendships.forEach(f => {
-      if (f.status === 'accepted') {
-        const otherUid = f.uids.find((id: string) => id !== user.uid);
-        if (otherUid) friendUids.add(otherUid);
-      }
-    });
-    return users.filter(u => friendUids.has(u.id));
-  }, [users, user, friendships]);
+    if (!user || !users || !acceptedFriendUids) return [];
+    return users.filter(u => acceptedFriendUids.has(u.id));
+  }, [users, user, acceptedFriendUids]);
 
   const filteredMessages = useMemo(() => {
     if (!searchQuery.trim()) return messages;
@@ -315,7 +315,7 @@ export default function ChatPage() {
                   <div>
                     <h1 className="text-xl font-extrabold font-headline text-primary tracking-tight">WCChatt</h1>
                     <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">
-                      {activeView === 'feed' ? 'Updates Feed' : 'My Conversations'}
+                      {activeView === 'feed' ? 'Updates Feed' : 'Conversations'}
                     </p>
                   </div>
                 </div>
@@ -397,6 +397,7 @@ export default function ChatPage() {
                           key={msg.id} 
                           message={msg} 
                           isOwn={msg.senderId === user.uid} 
+                          isFriend={anyFriendshipUids.has(msg.senderId)}
                           onChatDirect={() => handleChatDirectFromFeed(msg.senderId)}
                         />
                       ))

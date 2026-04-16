@@ -46,7 +46,7 @@ interface Message {
   timestamp: any;
 }
 
-export function MessageBubble({ message, isOwn, onChatDirect }: { message: Message, isOwn: boolean, onChatDirect?: () => void }) {
+export function MessageBubble({ message, isOwn, isFriend, onChatDirect }: { message: Message, isOwn: boolean, isFriend?: boolean, onChatDirect?: () => void }) {
   const firestore = useFirestore();
   const { user } = useUser();
   const { toast } = useToast();
@@ -102,7 +102,7 @@ export function MessageBubble({ message, isOwn, onChatDirect }: { message: Messa
   };
 
   const handleAddFriend = () => {
-    if (!user || !firestore || isOwn) return;
+    if (!user || !firestore || isOwn || isFriend) return;
     const notifRef = collection(firestore, 'users', message.senderId, 'notifications');
     addDocumentNonBlocking(notifRef, {
       type: 'friend_request',
@@ -174,10 +174,12 @@ export function MessageBubble({ message, isOwn, onChatDirect }: { message: Messa
                   <MessageSquare className="h-4 w-4 text-primary" />
                   <span className="font-semibold text-xs">Chat Directly</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem className="rounded-xl py-3 cursor-pointer gap-3" onClick={handleAddFriend}>
-                  <UserPlus className="h-4 w-4 text-primary" />
-                  <span className="font-semibold text-xs">Add as Friend</span>
-                </DropdownMenuItem>
+                {!isFriend && (
+                  <DropdownMenuItem className="rounded-xl py-3 cursor-pointer gap-3" onClick={handleAddFriend}>
+                    <UserPlus className="h-4 w-4 text-primary" />
+                    <span className="font-semibold text-xs">Add as Friend</span>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem className="rounded-xl py-3 cursor-pointer gap-3" onClick={() => setIsSpecialOpen(true)}>
                   <Star className="h-4 w-4 text-accent" />
                   <span className="font-semibold text-xs">Special Message</span>
