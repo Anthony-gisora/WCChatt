@@ -62,6 +62,46 @@
         "date": { "type": "string", "format": "date" }
       },
       "required": ["count", "date"]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "type": "object",
+      "description": "Represents a friend relationship between two users.",
+      "properties": {
+        "uids": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["pending", "accepted"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uids", "status", "createdAt"]
+    },
+    "SpecialRequest": {
+      "title": "SpecialRequest",
+      "type": "object",
+      "description": "A special message request for a post.",
+      "properties": {
+        "id": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderName", "text", "status", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "type": "object",
+      "description": "User notifications.",
+      "properties": {
+        "type": { "type": "string", "enum": ["friend_request", "special_message"] },
+        "fromId": { "type": "string" },
+        "fromName": { "type": "string" },
+        "messageId": { "type": "string" },
+        "requestId": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "fromId", "fromName", "createdAt"]
     }
   },
   "auth": {
@@ -84,6 +124,10 @@
       "schema": { "$ref": "#/backend/entities/Comment" },
       "description": "Comments on a specific message."
     },
+    "/messages/{messageId}/specialRequests/{requestId}": {
+      "schema": { "$ref": "#/backend/entities/SpecialRequest" },
+      "description": "Special message requests for posts."
+    },
     "/userDailyLimits/{limitId}": {
       "schema": { "$ref": "#/backend/entities/UserDailyLimit" },
       "description": "Tracks daily upload limits."
@@ -91,6 +135,14 @@
     "/chats/{chatId}/messages/{messageId}": {
       "schema": { "$ref": "#/backend/entities/Message" },
       "description": "Private messages between users."
+    },
+    "/friendships/{friendshipId}": {
+      "schema": { "$ref": "#/backend/entities/Friendship" },
+      "description": "Tracks friendships."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/backend/entities/Notification" },
+      "description": "User notifications."
     }
   }
 }
