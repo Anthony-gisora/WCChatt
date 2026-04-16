@@ -21,7 +21,11 @@ service cloud.firestore {
       allow update: if isOwner(userId);
       
       match /notifications/{notificationId} {
-        allow read, write: if isOwner(userId);
+        // Recipient (owner of the profile) can read, update, and delete their own notifications
+        allow read, update, delete: if isOwner(userId);
+        // Any signed-in user can send (create) a notification to another user
+        // We validate that the 'fromId' in the data matches the actual sender's UID
+        allow create: if isSignedIn() && request.resource.data.fromId == request.auth.uid;
       }
     }
 
@@ -42,28 +46,33 @@ service cloud.firestore {
       }
 
       match /specialRequests/{requestId} {
-        // Simplified read rules to allow list operations when filtered by status
+        // Allow listing when filtered by status or for the post owner
         allow list: if isSignedIn() && (
-          resource.data.status == 'accepted' || 
-          isMessageOwner(messageId)
+          request.query.limit <= 100 && (
+            resource == null || 
+            resource.data.status == 'accepted' || 
+            isMessageOwner(messageId)
+          )
         );
         allow get: if isSignedIn() && (
           resource.data.status == 'accepted' || 
           resource.data.senderId == request.auth.uid || 
           isMessageOwner(messageId)
         );
-        allow create: if isSignedIn();
+        allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
         // Only the message owner can update the status (accept/reject)
         allow update: if isSignedIn() && isMessageOwner(messageId);
       }
     }
 
     match /userDailyLimits/{limitId} {
-      allow get: if isSignedIn() && (limitId.matches("^" + request.auth.uid + ".*") || limitId.startsWith(request.auth.uid));
-      allow create, update: if isSignedIn() && (limitId.matches("^" + request.auth.uid + ".*") || limitId.startsWith(request.auth.uid));
+      // Allow user to manage their own daily limits
+      allow get: if isSignedIn() && limitId.startsWith(request.auth.uid);
+      allow create, update: if isSignedIn() && limitId.startsWith(request.auth.uid);
     }
 
     match /chats/{chatId}/messages/{messageId} {
+      // Allow read/write if the user is one of the participants in the chatId (UID1_UID2)
       allow read, write: if isSignedIn() && request.auth.uid in chatId.split('_');
     }
 
