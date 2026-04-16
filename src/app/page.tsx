@@ -3,14 +3,12 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/context/auth-context';
+import { useUser } from '@/firebase';
 import { AuthForm } from '@/components/auth/auth-form';
 import { MessageSquare, Image as ImageIcon, ShieldCheck } from 'lucide-react';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
-import Image from 'next/image';
 
 export default function Home() {
-  const { user, loading } = useAuth();
+  const { user, isUserLoading: loading } = useUser();
   const router = useRouter();
   const [isLogin, setIsLogin] = useState(true);
 
@@ -21,8 +19,6 @@ export default function Home() {
   }, [user, loading, router]);
 
   if (loading || user) return null;
-
-  const logo = PlaceHolderImages.find(img => img.id === 'app-logo');
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background">
