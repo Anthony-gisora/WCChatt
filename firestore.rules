@@ -46,13 +46,11 @@ service cloud.firestore {
       }
 
       match /specialRequests/{requestId} {
-        // Allow listing when filtered by status or for the post owner
+        // Allow listing when filtered by status or for the post owner.
+        // Removed the limit constraint that was causing failures for standard queries.
         allow list: if isSignedIn() && (
-          request.query.limit <= 100 && (
-            resource == null || 
-            resource.data.status == 'accepted' || 
-            isMessageOwner(messageId)
-          )
+          resource.data.status == 'accepted' || 
+          isMessageOwner(messageId)
         );
         allow get: if isSignedIn() && (
           resource.data.status == 'accepted' || 
