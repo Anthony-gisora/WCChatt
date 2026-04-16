@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { format } from 'date-fns';
 import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { MoreHorizontal, Heart, MessageCircle, Share2, Send, UserPlus, Star, MessageSquare } from 'lucide-react';
+import { MoreHorizontal, Heart, MessageCircle, Share2, UserPlus, Star, MessageSquare, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { 
   useFirestore, 
@@ -17,7 +17,7 @@ import {
   addDocumentNonBlocking
 } from '@/firebase';
 import { collection, doc, serverTimestamp, query, orderBy, where, addDoc } from 'firebase/firestore';
-import { cn } from '@/utils';
+import { cn } from '@/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -104,7 +104,7 @@ export function MessageBubble({ message, isOwn, isFriend, onChatDirect }: { mess
   const handleAddFriend = () => {
     if (!user || !firestore || isOwn || isFriend) return;
     
-    // Create a pending friendship document to track the state
+    // Create a pending friendship document
     const friendshipId = [user.uid, message.senderId].sort().join('_');
     const friendshipRef = doc(firestore, 'friendships', friendshipId);
     

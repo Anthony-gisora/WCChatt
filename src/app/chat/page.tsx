@@ -17,7 +17,7 @@ import {
 } from '@/firebase';
 import { collection, query, orderBy, limit, doc, serverTimestamp, addDoc, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { LogOut, MessageSquare, Bell, Search, Home, User as UserIcon, Plus, Filter, X, ArrowLeft, Send, Star } from 'lucide-react';
+import { LogOut, MessageSquare, Bell, Search, Home, User as UserIcon, Plus, Filter, X, ArrowLeft, Send } from 'lucide-react';
 import { MessageBubble } from '@/components/chat/message-bubble';
 import { MessageInput } from '@/components/chat/message-input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
