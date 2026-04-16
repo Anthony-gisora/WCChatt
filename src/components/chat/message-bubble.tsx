@@ -54,6 +54,7 @@ export function MessageBubble({ message, isOwn, onChatDirect }: { message: Messa
   const [specialMsgText, setSpecialMsgText] = useState('');
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
   const [isSpecialOpen, setIsSpecialOpen] = useState(false);
+  const [isSpecialListOpen, setIsSpecialListOpen] = useState(false);
 
   // Subcollection data
   const likesQuery = useMemoFirebase(() => {
@@ -198,21 +199,6 @@ export function MessageBubble({ message, isOwn, onChatDirect }: { message: Messa
             <Image src={message.imageUrl} alt="Update" fill className="object-cover transition-transform duration-500 group-hover:scale-105" unoptimized />
           </div>
         )}
-
-        {/* Render accepted special messages */}
-        {specialMessages.length > 0 && (
-          <div className="mb-4 space-y-2">
-            {specialMessages.map((sm) => (
-              <div key={sm.id} className="bg-accent/5 border-l-4 border-accent p-3 rounded-r-2xl animate-in slide-in-from-left-2 fade-in duration-500">
-                <div className="flex items-center gap-2 mb-1">
-                  <Star className="h-3 w-3 text-accent fill-accent" />
-                  <span className="text-[10px] font-bold text-accent uppercase tracking-wider">Approved Special from {sm.senderName}</span>
-                </div>
-                <p className="text-sm italic text-foreground/80 leading-snug">"{sm.text}"</p>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       <div className="px-4 py-3 flex items-center justify-between border-t border-border/30 bg-muted/5">
@@ -233,12 +219,16 @@ export function MessageBubble({ message, isOwn, onChatDirect }: { message: Messa
               <DialogHeader className="p-6 border-b"><DialogTitle className="text-center font-headline">Comments</DialogTitle></DialogHeader>
               <ScrollArea className="flex-1 p-6">
                 <div className="space-y-6">
-                  {comments.map((comment) => (
-                    <div key={comment.id} className="flex gap-4">
-                      <Avatar className="h-8 w-8"><AvatarImage src={`https://picsum.photos/seed/${comment.senderId}/80/80`} /><AvatarFallback>{comment.senderName?.[0]}</AvatarFallback></Avatar>
-                      <div className="flex-1"><div className="bg-muted/40 p-3 rounded-2xl"><p className="text-xs font-bold mb-1 text-primary">{comment.senderName}</p><p className="text-sm">{comment.text}</p></div></div>
-                    </div>
-                  ))}
+                  {comments.length === 0 ? (
+                    <p className="text-center text-muted-foreground py-10">No comments yet.</p>
+                  ) : (
+                    comments.map((comment) => (
+                      <div key={comment.id} className="flex gap-4">
+                        <Avatar className="h-8 w-8"><AvatarImage src={`https://picsum.photos/seed/${comment.senderId}/80/80`} /><AvatarFallback>{comment.senderName?.[0]}</AvatarFallback></Avatar>
+                        <div className="flex-1"><div className="bg-muted/40 p-3 rounded-2xl"><p className="text-xs font-bold mb-1 text-primary">{comment.senderName}</p><p className="text-sm">{comment.text}</p></div></div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </ScrollArea>
               <div className="p-6 border-t flex gap-3"><Input placeholder="Comment..." value={commentText} onChange={(e) => setCommentText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handlePostComment()} className="rounded-full" /><Button size="icon" className="rounded-full cursor-pointer" onClick={handlePostComment} disabled={!commentText.trim()}><Send className="h-4 w-4" /></Button></div>
@@ -246,10 +236,13 @@ export function MessageBubble({ message, isOwn, onChatDirect }: { message: Messa
           </Dialog>
 
           {hasSpecial && (
-            <div className="flex items-center gap-1.5 text-accent animate-pulse">
+            <button 
+              onClick={() => setIsSpecialListOpen(true)}
+              className="flex items-center gap-1.5 text-accent animate-pulse cursor-pointer hover:opacity-80 transition-opacity"
+            >
               <Star className="h-4 w-4 fill-current" />
               <span className="text-[10px] font-black uppercase tracking-widest">{specialMessages.length} Special</span>
-            </div>
+            </button>
           )}
         </div>
       </div>
@@ -266,6 +259,27 @@ export function MessageBubble({ message, isOwn, onChatDirect }: { message: Messa
           <DialogFooter>
             <Button className="w-full rounded-2xl bg-accent text-accent-foreground font-bold h-12 cursor-pointer shadow-lg shadow-accent/20" onClick={handleSendSpecial} disabled={!specialMsgText.trim()}>Send Request</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isSpecialListOpen} onOpenChange={setIsSpecialListOpen}>
+        <DialogContent className="rounded-3xl max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Star className="h-5 w-5 text-accent" /> Special Highlights</DialogTitle>
+          </DialogHeader>
+          <ScrollArea className="max-h-[60vh] py-4">
+            <div className="space-y-4">
+              {specialMessages.map((sm) => (
+                <div key={sm.id} className="bg-accent/5 border-l-4 border-accent p-4 rounded-r-2xl animate-in slide-in-from-left-2 fade-in duration-500">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Avatar className="h-6 w-6"><AvatarImage src={`https://picsum.photos/seed/${sm.senderId}/80/80`} /><AvatarFallback>{sm.senderName?.[0]}</AvatarFallback></Avatar>
+                    <span className="text-[10px] font-bold text-accent uppercase tracking-wider">{sm.senderName}</span>
+                  </div>
+                  <p className="text-sm italic text-foreground/80 leading-snug">"{sm.text}"</p>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
         </DialogContent>
       </Dialog>
     </div>
