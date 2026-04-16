@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { format } from 'date-fns';
 import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -16,7 +16,7 @@ import {
   deleteDocumentNonBlocking,
   addDocumentNonBlocking
 } from '@/firebase';
-import { collection, doc, serverTimestamp, query, orderBy, where } from 'firebase/firestore';
+import { collection, doc, serverTimestamp, query, orderBy, where, addDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import {
   Dialog,
@@ -46,7 +46,7 @@ interface Message {
   timestamp: any;
 }
 
-export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boolean }) {
+export function MessageBubble({ message, isOwn, onChatDirect }: { message: Message, isOwn: boolean, onChatDirect?: () => void }) {
   const firestore = useFirestore();
   const { user } = useUser();
   const { toast } = useToast();
@@ -169,6 +169,10 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
           <DropdownMenuContent align="end" className="rounded-2xl p-2 w-48 shadow-xl">
             {!isOwn && (
               <>
+                <DropdownMenuItem className="rounded-xl py-3 cursor-pointer gap-3" onClick={onChatDirect}>
+                  <MessageSquare className="h-4 w-4 text-primary" />
+                  <span className="font-semibold text-xs">Chat Directly</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem className="rounded-xl py-3 cursor-pointer gap-3" onClick={handleAddFriend}>
                   <UserPlus className="h-4 w-4 text-primary" />
                   <span className="font-semibold text-xs">Add as Friend</span>

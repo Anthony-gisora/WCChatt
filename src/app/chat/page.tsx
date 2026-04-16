@@ -164,6 +164,14 @@ export default function ChatPage() {
     deleteDocumentNonBlocking(doc(firestore, 'users', user.uid, 'notifications', notif.id));
   };
 
+  const handleChatDirect = (userId: string) => {
+    const targetUser = users.find(u => u.id === userId);
+    if (targetUser) {
+      setSelectedChatUser(targetUser);
+      setActiveView('direct-chat');
+    }
+  };
+
   useEffect(() => {
     if (!loading && !user) {
       router.push('/');
@@ -338,7 +346,12 @@ export default function ChatPage() {
                   </div>
                   <div className="space-y-8">
                     {filteredMessages.map((msg) => (
-                      <MessageBubble key={msg.id} message={msg} isOwn={msg.senderId === user.uid} />
+                      <MessageBubble 
+                        key={msg.id} 
+                        message={msg} 
+                        isOwn={msg.senderId === user.uid} 
+                        onChatDirect={() => handleChatDirect(msg.senderId)}
+                      />
                     ))}
                   </div>
                 </section>
