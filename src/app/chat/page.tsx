@@ -59,7 +59,7 @@ export default function ChatPage() {
     );
   }, [firestore]);
 
-  // Fetch friendships (used for Chat List)
+  // Fetch friendships (used for Chat List and Stories)
   const friendshipsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
@@ -91,7 +91,6 @@ export default function ChatPage() {
   const chatListUsers = useMemo(() => {
     if (!user || !users || !friendships) return [];
     
-    // Get UIDs of people we have a relationship with (friends or existing chat intentions)
     const activeContactUids = new Set();
     friendships.forEach(f => {
       const otherUid = f.uids.find((id: string) => id !== user.uid);
@@ -104,6 +103,19 @@ export default function ChatPage() {
     const q = searchQuery.toLowerCase();
     return list.filter(u => u.displayName?.toLowerCase().includes(q));
   }, [users, user, searchQuery, friendships]);
+
+  // Specific list for Stories (Friends only)
+  const friendsForStories = useMemo(() => {
+    if (!user || !users || !friendships) return [];
+    const friendUids = new Set();
+    friendships.forEach(f => {
+      if (f.status === 'accepted') {
+        const otherUid = f.uids.find((id: string) => id !== user.uid);
+        if (otherUid) friendUids.add(otherUid);
+      }
+    });
+    return users.filter(u => friendUids.has(u.id));
+  }, [users, user, friendships]);
 
   const filteredMessages = useMemo(() => {
     if (!searchQuery.trim()) return messages;
@@ -159,7 +171,6 @@ export default function ChatPage() {
     const friendshipId = [user.uid, targetUser.id].sort().join('_');
     const friendshipRef = doc(firestore, 'friendships', friendshipId);
     
-    // Ensure friendship/conversation doc exists so they appear in Chat List
     setDocumentNonBlocking(friendshipRef, {
       uids: [user.uid, targetUser.id],
       status: 'accepted',
@@ -339,22 +350,28 @@ export default function ChatPage() {
                 {!searchQuery && (
                   <section className="mb-10">
                     <div className="flex items-center justify-between mb-5 px-2">
-                      <h2 className="text-lg font-bold font-headline text-foreground">Community Members</h2>
+                      <h2 className="text-lg font-bold font-headline text-foreground">Stories</h2>
                       <span className="bg-primary/10 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full">
-                        {users.length} Registered
+                        {friendsForStories.length} Friends
                       </span>
                     </div>
                     <ScrollArea className="w-full whitespace-nowrap">
                       <div className="flex gap-5 pb-4 px-2">
-                        {users.map((u) => (
-                          <div key={u.id} className="flex flex-col items-center gap-2 group cursor-pointer" onClick={() => handleStartChat(u)}>
-                            <Avatar className="h-14 w-14 ring-2 ring-primary/20 ring-offset-2 transition-all group-hover:scale-105 shadow-sm">
-                              <AvatarImage src={u.profilePictureUrl || `https://picsum.photos/seed/${u.id}/100/100`} />
-                              <AvatarFallback className="bg-primary/10 text-primary font-bold">{u.displayName?.[0]?.toUpperCase()}</AvatarFallback>
-                            </Avatar>
-                            <span className="text-[10px] font-bold truncate w-16 text-center text-foreground/80">{u.id === user.uid ? 'You' : u.displayName?.split(' ')[0]}</span>
-                          </div>
-                        ))}
+                        {friendsForStories.length === 0 ? (
+                          <div className="text-[10px] text-muted-foreground italic px-2">Add friends to see stories here!</div>
+                        ) : (
+                          friendsForStories.map((u) => (
+                            <div key={u.id} className="flex flex-col items-center gap-2 group cursor-pointer" onClick={() => handleStartChat(u)}>
+                              <div className="p-[3px] rounded-full bg-gradient-to-tr from-accent to-primary">
+                                <Avatar className="h-16 w-16 ring-2 ring-background transition-all group-hover:scale-105 shadow-sm">
+                                  <AvatarImage src={u.profilePictureUrl || `https://picsum.photos/seed/${u.id}/100/100`} />
+                                  <AvatarFallback className="bg-primary/10 text-primary font-bold">{u.displayName?.[0]?.toUpperCase()}</AvatarFallback>
+                                </Avatar>
+                              </div>
+                              <span className="text-[10px] font-bold truncate w-20 text-center text-foreground/80">{u.displayName?.split(' ')[0]}</span>
+                            </div>
+                          ))
+                        )}
                       </div>
                       <ScrollBar orientation="horizontal" className="hidden" />
                     </ScrollArea>
