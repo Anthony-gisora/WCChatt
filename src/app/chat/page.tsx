@@ -59,7 +59,7 @@ export default function ChatPage() {
     );
   }, [firestore]);
 
-  // Fetch friendships (used for Chat List and Stories)
+  // Fetch friendships (used for Chat List and interactions)
   const friendshipsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
@@ -88,22 +88,24 @@ export default function ChatPage() {
   const friendships = friendshipsData || [];
   const notifications = notificationsData || [];
 
-  // Set of all UIDs the user has any friendship record with
+  // Set of all UIDs the user has any friendship record with (pending or accepted)
   const anyFriendshipUids = useMemo(() => {
     if (!user) return new Set<string>();
-    return new Set(friendships.map(f => f.uids.find((id: string) => id !== user.uid)));
+    const ids = new Set<string>();
+    friendships.forEach(f => {
+      const otherId = f.uids.find((id: string) => id !== user.uid);
+      if (otherId) ids.add(otherId);
+    });
+    return ids;
   }, [friendships, user]);
 
-  // Set of UIDs with accepted friendships
-  const acceptedFriendUids = useMemo(() => {
-    if (!user) return new Set<string>();
-    return new Set(
-      friendships
-        .filter(f => f.status === 'accepted')
-        .map(f => f.uids.find((id: string) => id !== user.uid))
-    );
-  }, [friendships, user]);
+  // List of all members for the "Stories" section (everyone except the current user)
+  const communityForStories = useMemo(() => {
+    if (!user || !users) return [];
+    return users.filter(u => u.id !== user.uid);
+  }, [users, user]);
 
+  // Users to display in the Chat List (anyone you have a relationship with)
   const chatListUsers = useMemo(() => {
     if (!user || !users || !anyFriendshipUids) return [];
     const list = users.filter(u => anyFriendshipUids.has(u.id));
@@ -111,11 +113,6 @@ export default function ChatPage() {
     const q = searchQuery.toLowerCase();
     return list.filter(u => u.displayName?.toLowerCase().includes(q));
   }, [users, user, searchQuery, anyFriendshipUids]);
-
-  const friendsForStories = useMemo(() => {
-    if (!user || !users || !acceptedFriendUids) return [];
-    return users.filter(u => acceptedFriendUids.has(u.id));
-  }, [users, user, acceptedFriendUids]);
 
   const filteredMessages = useMemo(() => {
     if (!searchQuery.trim()) return messages;
@@ -168,6 +165,7 @@ export default function ChatPage() {
 
   const handleStartChat = (targetUser: any) => {
     if (!user || !firestore) return;
+    // Create friendship record to ensure they appear in the chat list
     const friendshipId = [user.uid, targetUser.id].sort().join('_');
     const friendshipRef = doc(firestore, 'friendships', friendshipId);
     
@@ -205,6 +203,13 @@ export default function ChatPage() {
     if (targetUser) {
       handleStartChat(targetUser);
     }
+  };
+
+  const resetToHome = () => {
+    setActiveView('feed');
+    setIsSearching(false);
+    setSearchQuery('');
+    setSelectedChatUser(null);
   };
 
   useEffect(() => {
@@ -308,7 +313,7 @@ export default function ChatPage() {
           <header className="h-20 bg-background/80 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-50 border-b border-border/40">
             {!isSearching ? (
               <>
-                <div className="flex items-center gap-3 cursor-pointer group" onClick={() => { setActiveView('feed'); setIsSearching(false); setSearchQuery(''); }}>
+                <div className="flex items-center gap-3 cursor-pointer group" onClick={resetToHome}>
                   <div className="p-2 bg-primary rounded-xl shadow-lg shadow-primary/20 group-hover:scale-105 transition-transform">
                     <MessageSquare className="h-6 w-6 text-primary-foreground" />
                   </div>
@@ -336,7 +341,7 @@ export default function ChatPage() {
               </>
             ) : (
               <div className="flex-1 flex items-center gap-4">
-                <Input autoFocus placeholder="Search updates or contacts..." className="w-full h-11 bg-muted/50 border-none rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+                <Input autoFocus placeholder="Search updates or members..." className="w-full h-11 bg-muted/50 border-none rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
                 <Button variant="ghost" size="icon" className="cursor-pointer" onClick={() => { setIsSearching(false); setSearchQuery(''); }}>
                   <X className="h-5 w-5" />
                 </Button>
@@ -350,17 +355,17 @@ export default function ChatPage() {
                 {!searchQuery && (
                   <section className="mb-10">
                     <div className="flex items-center justify-between mb-5 px-2">
-                      <h2 className="text-lg font-bold font-headline text-foreground">Stories</h2>
+                      <h2 className="text-lg font-bold font-headline text-foreground uppercase tracking-widest text-[11px]">Stories</h2>
                       <span className="bg-primary/10 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full">
-                        {friendsForStories.length} Friends
+                        {communityForStories.length} Members
                       </span>
                     </div>
                     <ScrollArea className="w-full whitespace-nowrap">
                       <div className="flex gap-5 pb-4 px-2">
-                        {friendsForStories.length === 0 ? (
-                          <div className="text-[10px] text-muted-foreground italic px-2">Add friends to see stories here!</div>
+                        {communityForStories.length === 0 ? (
+                          <div className="text-[10px] text-muted-foreground italic px-2">No members found.</div>
                         ) : (
-                          friendsForStories.map((u) => (
+                          communityForStories.map((u) => (
                             <div key={u.id} className="flex flex-col items-center gap-2 group cursor-pointer" onClick={() => handleStartChat(u)}>
                               <div className="p-[3px] rounded-full bg-gradient-to-tr from-accent to-primary">
                                 <Avatar className="h-16 w-16 ring-2 ring-background transition-all group-hover:scale-105 shadow-sm">
