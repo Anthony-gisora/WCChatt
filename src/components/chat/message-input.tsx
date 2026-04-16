@@ -1,54 +1,77 @@
-
 "use client";
 
 import { useState, useRef } from 'react';
-import { useAuth } from '@/context/auth-context';
-import { db, storage } from '@/lib/firebase';
+import { useFirebase, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, addDoc, serverTimestamp, doc, getDoc, setDoc, updateDoc, increment } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Image as ImageIcon, Send, Loader2, X, AlertCircle } from 'lucide-react';
+import { Image as ImageIcon, Send, Loader2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 
 const MAX_IMAGES_PER_DAY = 5;
 
 export function MessageInput() {
-  const { user } = useAuth();
+  const { firestore, firebaseApp } = useFirebase();
+  const { user } = useUser();
   const [text, setText] = useState('');
   const [uploading, setUploading] = useState(false);
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const storage = getStorage(firebaseApp);
 
   const checkAndIncrementDailyLimit = async () => {
-    if (!user) return false;
+    if (!user || !firestore) return false;
     const todayStr = format(new Date(), 'yyyy-MM-dd');
-    const userLimitRef = doc(db, 'userDailyLimits', `${user.uid}_${todayStr}`);
+    const limitId = `${user.uid}_${todayStr}`;
+    const userLimitRef = doc(firestore, 'userDailyLimits', limitId);
     
-    const docSnap = await getDoc(userLimitRef);
-    if (!docSnap.exists()) {
-      await setDoc(userLimitRef, { count: 1, date: todayStr });
-      return true;
-    } else {
-      const data = docSnap.data();
-      if (data.count >= MAX_IMAGES_PER_DAY) {
-        toast({
-          variant: "destructive",
-          title: "Daily limit reached",
-          description: `You've already uploaded your ${MAX_IMAGES_PER_DAY} daily images.`
+    try {
+      const docSnap = await getDoc(userLimitRef);
+      if (!docSnap.exists()) {
+        const data = { count: 1, date: todayStr };
+        setDoc(userLimitRef, data).catch(async () => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: userLimitRef.path,
+            operation: 'create',
+            requestResourceData: data,
+          }));
         });
-        return false;
+        return true;
+      } else {
+        const data = docSnap.data();
+        if (data.count >= MAX_IMAGES_PER_DAY) {
+          toast({
+            variant: "destructive",
+            title: "Daily limit reached",
+            description: `You've already uploaded your ${MAX_IMAGES_PER_DAY} daily images.`
+          });
+          return false;
+        }
+        const updateData = { count: increment(1) };
+        updateDoc(userLimitRef, updateData).catch(async () => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: userLimitRef.path,
+            operation: 'update',
+            requestResourceData: updateData,
+          }));
+        });
+        return true;
       }
-      await updateDoc(userLimitRef, { count: increment(1) });
-      return true;
+    } catch (e: any) {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: userLimitRef.path,
+        operation: 'get',
+      }));
+      return false;
     }
   };
 
   const handleSend = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!user || (!text.trim() && !selectedImage)) return;
+    if (!user || !firestore || (!text.trim() && !selectedImage)) return;
 
     setUploading(true);
     let imageUrl = '';
@@ -66,20 +89,30 @@ export function MessageInput() {
         imageUrl = await getDownloadURL(snapshot.ref);
       }
 
-      await addDoc(collection(db, 'messages'), {
+      const messageData = {
         text: text.trim(),
         imageUrl,
         senderId: user.uid,
         senderName: user.displayName || 'Anonymous',
         timestamp: serverTimestamp()
+      };
+
+      addDoc(collection(firestore, 'messages'), messageData).catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'messages',
+          operation: 'create',
+          requestResourceData: messageData,
+        }));
       });
 
       setText('');
       setSelectedImage(null);
     } catch (error: any) {
+      // General errors (like storage) are still toasted, but Firestore errors
+      // are now emitted to the central listener.
       toast({
         variant: "destructive",
-        title: "Message failed",
+        title: "Upload failed",
         description: error.message
       });
     } finally {

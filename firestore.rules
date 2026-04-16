@@ -10,58 +10,32 @@ service cloud.firestore {
      * It leverages Authorization Independence by relying on path parameters and denormalized 
      * ownership fields (like senderId) to make fast, efficient security decisions without 
      * requiring expensive get() calls.
-     *
-     * Data Structure:
-     * - /users/{userId}: Stores UserProfile documents. The document ID matches the Firebase Auth UID.
-     * - /messages/{messageId}: A flat collection for global chat messages.
-     *
-     * Key Security Decisions:
-     * 1. Public Profiles: Authenticated users can read all user profiles to facilitate a 
-     *    social chat experience (viewing names and avatars).
-     * 2. Strict Ownership: Only the authenticated user matching the {userId} or {senderId} 
-     *    can modify or delete their respective data.
-     * 3. Prototyping Flexibility: These rules enforce strict authorization (who can access) 
-     *    but allow for flexible data shapes (what data is sent) to support rapid development.
-     * 4. Denormalization: The 'senderId' is required on every message document to allow 
-     *    immediate ownership verification upon creation and update.
      */
 
     // --- Helper Functions ---
 
-    /** @description Checks if the user is authenticated. */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /** @description Checks if the authenticated user's UID matches the provided userId. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** @description Checks if the authenticated user is the sender of a message based on the document's senderId field. */
     function isSender(senderId) {
       return isSignedIn() && request.auth.uid == senderId;
     }
 
-    /** @description Combines ownership check with existence check for updates and deletes. */
     function isExistingOwner(userId) {
       return resource != null && isOwner(userId);
     }
 
-    /** @description Combines sender check with existence check for updates and deletes. */
     function isExistingSender(senderId) {
       return resource != null && isSender(senderId);
     }
 
     // --- Collection Rules ---
 
-    /**
-     * @description Rules for the UserProfile collection. Authenticated users can view profiles, but only the owner can manage their own profile.
-     * @path /users/{userId}
-     * @allow (get) Signed-in user 'A' viewing profile 'B'.
-     * @deny (update) User 'A' attempting to change User 'B's profile display name.
-     * @principle Path-based ownership and relational integrity via internal 'id' field.
-     */
     match /users/{userId} {
       allow get, list: if isSignedIn();
       allow create: if isOwner(userId) && request.resource.data.id == userId;
@@ -69,18 +43,20 @@ service cloud.firestore {
       allow delete: if isExistingOwner(userId);
     }
 
-    /**
-     * @description Rules for the global Message collection. All signed-in users can read chat history, but users can only create, edit, or delete their own messages.
-     * @path /messages/{messageId}
-     * @allow (create) User 'A' sending a message with senderId set to 'A'.
-     * @deny (create) User 'A' sending a message with senderId set to 'B'.
-     * @principle Ownership verification via denormalized senderId field.
-     */
     match /messages/{messageId} {
       allow get, list: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
       allow update: if isExistingSender(resource.data.senderId) && request.resource.data.senderId == resource.data.senderId;
       allow delete: if isExistingSender(resource.data.senderId);
+    }
+
+    /**
+     * @description Rules for tracking daily image uploads.
+     * @path /userDailyLimits/{limitId}
+     */
+    match /userDailyLimits/{limitId} {
+      allow get: if isSignedIn() && limitId.startsWith(request.auth.uid);
+      allow create, update: if isSignedIn() && limitId.startsWith(request.auth.uid);
     }
     
   }

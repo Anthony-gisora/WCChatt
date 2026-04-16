@@ -1,125 +1,58 @@
 {
   "entities": {
     "UserProfile": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
       "type": "object",
-      "description": "Represents a user's profile information within the WCChatt application. This entity stores basic, non-sensitive user data associated with their Firebase Authentication ID.",
+      "description": "Represents a user's profile information.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the UserProfile entity, typically matching the Firebase Authentication UID."
-        },
-        "displayName": {
-          "type": "string",
-          "description": "The user's chosen public display name."
-        },
-        "email": {
-          "type": "string",
-          "description": "The user's email address.",
-          "format": "email"
-        },
-        "profilePictureUrl": {
-          "type": "string",
-          "description": "Optional URL to the user's profile picture, stored in Firebase Storage.",
-          "format": "uri"
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the user profile was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the user profile was last updated.",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "profilePictureUrl": { "type": "string", "format": "uri" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "id",
-        "displayName",
-        "email",
-        "createdAt"
-      ]
+      "required": ["id", "displayName", "email", "createdAt"]
     },
     "Message": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Message",
       "type": "object",
-      "description": "Represents a single message exchanged within the WCChatt application, which can contain text content and/or an image.",
+      "description": "Represents a chat message.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Message entity."
-        },
-        "senderId": {
-          "type": "string",
-          "description": "Reference to the UserProfile who sent this message. (Relationship: UserProfile 1:N Message)"
-        },
-        "text": {
-          "type": "string",
-          "description": "The textual content of the message. This field is required but can be an empty string if the message is purely an image."
-        },
-        "imageUrl": {
-          "type": "string",
-          "description": "Optional URL to an image shared within this message, stored in Firebase Storage.",
-          "format": "uri"
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the message was sent.",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "senderId": { "type": "string" },
+        "text": { "type": "string" },
+        "imageUrl": { "type": "string", "format": "uri" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "id",
-        "senderId",
-        "text",
-        "createdAt"
-      ]
+      "required": ["id", "senderId", "text", "createdAt"]
+    },
+    "UserDailyLimit": {
+      "title": "UserDailyLimit",
+      "type": "object",
+      "description": "Tracks daily image uploads per user.",
+      "properties": {
+        "count": { "type": "number" },
+        "date": { "type": "string", "format": "date" }
+      },
+      "required": ["count", "date"]
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password", "anonymous"]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores individual user profiles. The 'id' field within the document must match the 'userId' parameter in the path. Only the 'userId' owner can update their profile. Other authenticated users can read public profile fields like 'displayName' and 'profilePictureUrl'. This structure ensures Authorization Independence through path-based ownership.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user, corresponding to their Firebase Authentication UID."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/messages/{messageId}",
-        "definition": {
-          "entityName": "Message",
-          "schema": {
-            "$ref": "#/backend/entities/Message"
-          },
-          "description": "The main collection for all chat messages. Each message includes a 'senderId' that is denormalized within the document to explicitly identify the author. This provides Authorization Independence, as message ownership is self-contained. Authenticated users can read all messages (QAPs enabled for list operations), and write their own messages provided their UID matches the 'senderId'. Daily image upload limits will be enforced by external application logic (e.g., Cloud Functions).",
-          "params": [
-            {
-              "name": "messageId",
-              "description": "The unique identifier for a specific message within the global chat."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The recommended Firestore structure for WCChatt prioritizes simplicity, security, and scalability while strictly adhering to the core design principles. The design utilizes a flat collection structure for global data and path-based ownership for user-specific data to facilitate robust and easily debuggable security rules.\n\n1.  **User Profiles (`/users/{userId}`):** User profile information (`UserProfile` entity) is stored in a top-level `users` collection. Each document's `id` field matches its `userId` (the Firebase Authentication UID). This path-based ownership (`/users/{userId}`) inherently makes the user the owner of their profile document, allowing for straightforward security rules where `request.auth.uid` directly maps to the document ID. Other authenticated users will have read access to public fields like `displayName` and `profilePictureUrl`, enabling features like showing a user list or displaying sender names in chat. This structure ensures Authorization Independence for user profile management as access is determined solely by the path and `request.auth.uid`.\n\n2.  **Global Chat Messages (`/messages/{messageId}`):** All chat messages (`Message` entity) are stored in a single, top-level `messages` collection. Each message document contains a `senderId` field, which explicitly links the message to the user who sent it. This is a critical denormalization strategy for Authorization Independence: the ownership of a message is immediately available within the message document itself, eliminating the need for `get()` calls to a parent chat or user profile to determine write permissions. Authenticated users will have read access to all messages in this collection, fulfilling the 'Real-Time Chat' requirement for a shared chat experience. Write access is restricted to the authenticated user whose `uid` matches the `senderId` in the message. This supports QAPs (Query As Permissions) by allowing authenticated users to list all messages securely, with write permissions clearly defined per document.\n\n3.  **Image Upload Limit Enforcement:** The requirement for a 'maximum of 5 images per user per day' will be handled by **application logic**, specifically a **Cloud Function**. Firestore rules, while powerful, are not ideal for complex cross-document counting or time-based quotas directly within the rules engine, especially when strictly adhering to authorization independence without `get()` calls to other user-specific counter documents. By moving this logic to a Cloud Function (e.g., a callable function that creates messages, or a trigger on message creation that validates and potentially deletes), the Firestore data structure remains simple, and the security rules for the `messages` collection focus purely on message ownership (`request.auth.uid == request.resource.data.senderId`). This aligns with the "
+    "/users/{userId}": {
+      "schema": { "$ref": "#/backend/entities/UserProfile" },
+      "description": "Stores user profiles."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/backend/entities/Message" },
+      "description": "Global chat messages."
+    },
+    "/userDailyLimits/{limitId}": {
+      "schema": { "$ref": "#/backend/entities/UserDailyLimit" },
+      "description": "Tracks daily upload limits."
+    }
   }
 }
