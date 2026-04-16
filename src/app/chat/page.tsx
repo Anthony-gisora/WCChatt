@@ -105,6 +105,7 @@ export default function ChatPage() {
 
   const chatListUsers = useMemo(() => {
     if (!user || !users || !anyFriendshipUids) return [];
+    // Display users who are friends OR users you have a chat history with
     const list = users.filter(u => anyFriendshipUids.has(u.id));
     if (!searchQuery) return list;
     const q = searchQuery.toLowerCase();
@@ -168,6 +169,7 @@ export default function ChatPage() {
 
   const handleStartChat = (targetUser: any) => {
     if (!user || !firestore) return;
+    // Ensure they can see each other in chat list by setting a friendship/contact record
     const friendshipId = [user.uid, targetUser.id].sort().join('_');
     const friendshipRef = doc(firestore, 'friendships', friendshipId);
     
@@ -347,7 +349,7 @@ export default function ChatPage() {
                 {!searchQuery && (
                   <section className="mb-12 overflow-hidden">
                     <div className="flex items-center justify-between mb-6 px-4">
-                      <h2 className="text-[11px] font-black font-headline text-muted-foreground uppercase tracking-[0.2em]">Community Members</h2>
+                      <h2 className="text-[11px] font-black font-headline text-muted-foreground uppercase tracking-[0.2em]">Story</h2>
                       <div className="h-px flex-1 bg-border/40 mx-4" />
                     </div>
                     <ScrollArea className="w-full whitespace-nowrap">
@@ -366,7 +368,7 @@ export default function ChatPage() {
                       </div>
                       <ScrollBar orientation="horizontal" className="hidden" />
                     </ScrollArea>
-                  </section>Section
+                  </section>
                 )}
                 <section className="px-1 md:px-0">
                   <div className="flex items-center justify-between mb-10 px-4">
