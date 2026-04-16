@@ -43,11 +43,13 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
   const [commentText, setCommentText] = useState('');
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
 
+  // Subcollection for likes
   const likesQuery = useMemoFirebase(() => {
     if (!firestore || !message.id) return null;
     return collection(firestore, 'messages', message.id, 'likes');
   }, [firestore, message.id]);
 
+  // Subcollection for comments
   const commentsQuery = useMemoFirebase(() => {
     if (!firestore || !message.id) return null;
     return query(
@@ -95,7 +97,7 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
 
   return (
     <div className="bg-card rounded-3xl shadow-sm border border-border/40 overflow-hidden transition-all hover:shadow-md">
-      {/* Card Header */}
+      {/* Update Header */}
       <div className="p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10 ring-1 ring-primary/10">
@@ -117,7 +119,7 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
         </Button>
       </div>
 
-      {/* Card Content */}
+      {/* Update Content */}
       <div className="px-4 pb-2">
         {message.text && (
           <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap mb-4">
@@ -138,7 +140,7 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
         )}
       </div>
 
-      {/* Card Footer */}
+      {/* Engagement Actions */}
       <div className="px-4 py-3 flex items-center justify-between border-t border-border/30 bg-muted/5">
         <div className="flex items-center gap-5">
           <button 
@@ -169,7 +171,7 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
                   {comments.length === 0 ? (
                     <div className="py-24 text-center opacity-40">
                       <MessageCircle className="h-12 w-12 mx-auto mb-4" />
-                      <p className="text-sm font-medium">No comments yet. Start the buzz!</p>
+                      <p className="text-sm font-medium">No comments yet. Start the conversation!</p>
                     </div>
                   ) : (
                     comments.map((comment) => (

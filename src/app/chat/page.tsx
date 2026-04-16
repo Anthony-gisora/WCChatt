@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useUser, useAuth, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { LogOut, MessageSquare, Bell, Search, Home, User, Plus, Filter } from 'lucide-react';
+import { LogOut, MessageSquare, Bell, Search, Home, User as UserIcon, Plus, Filter } from 'lucide-react';
 import { MessageBubble } from '@/components/chat/message-bubble';
 import { MessageInput } from '@/components/chat/message-input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -18,6 +18,7 @@ export default function ChatPage() {
   const firestore = useFirestore();
   const router = useRouter();
 
+  // Fetch real updates (messages)
   const messagesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(
@@ -27,15 +28,21 @@ export default function ChatPage() {
     );
   }, [firestore]);
 
+  // Fetch real registered community members
   const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, 'users'), orderBy('updatedAt', 'desc'), limit(30));
+    return query(
+      collection(firestore, 'users'), 
+      orderBy('updatedAt', 'desc'), 
+      limit(100)
+    );
   }, [firestore]);
 
   const { data: messagesData } = useCollection(messagesQuery);
   const { data: usersData } = useCollection(usersQuery);
   
   const messages = messagesData || [];
+  const users = usersData || [];
 
   useEffect(() => {
     if (!loading && !user) {
@@ -64,14 +71,15 @@ export default function ChatPage() {
       </header>
 
       <main className="flex-1 max-w-2xl w-full mx-auto px-4 py-6">
-        {/* Community Members */}
+        {/* Community Members Section */}
         <section className="mb-8">
           <div className="flex items-center justify-between mb-4 px-2">
             <h2 className="text-lg font-bold font-headline">Community Members</h2>
-            <Button variant="link" size="sm" className="text-primary text-xs font-semibold">View All</Button>
+            <span className="text-xs font-semibold text-muted-foreground">{users.length} registered</span>
           </div>
           <ScrollArea className="w-full whitespace-nowrap">
             <div className="flex gap-5 pb-4 px-2">
+              {/* Invite/Add Button */}
               <div className="flex flex-col items-center gap-2">
                 <div className="h-16 w-16 rounded-full border-2 border-dashed border-primary/30 flex items-center justify-center bg-primary/5 cursor-pointer hover:bg-primary/10 transition-all active:scale-95 group">
                   <Plus className="h-6 w-6 text-primary group-hover:rotate-90 transition-transform" />
@@ -79,7 +87,8 @@ export default function ChatPage() {
                 <span className="text-[10px] font-medium text-muted-foreground">Invite</span>
               </div>
               
-              {usersData?.map((u) => (
+              {/* Registered Members */}
+              {users.map((u) => (
                 <div key={u.id} className="flex flex-col items-center gap-2 group cursor-pointer">
                   <div className="p-0.5 rounded-full ring-2 ring-primary ring-offset-2 ring-offset-background transition-all group-hover:scale-105">
                     <Avatar className="h-14 w-14 border-2 border-background">
@@ -95,12 +104,9 @@ export default function ChatPage() {
                 </div>
               ))}
               
-              {(!usersData || usersData.length === 0) && (
-                <div className="flex flex-col items-center gap-2 opacity-30">
-                  <Avatar className="h-14 w-14 grayscale">
-                    <AvatarFallback>?</AvatarFallback>
-                  </Avatar>
-                  <span className="text-[10px] font-medium">Loading...</span>
+              {users.length === 0 && (
+                <div className="flex items-center gap-3 px-4 py-2 bg-muted/20 rounded-2xl border border-dashed border-muted">
+                  <span className="text-xs text-muted-foreground">No other members yet</span>
                 </div>
               )}
             </div>
@@ -108,7 +114,7 @@ export default function ChatPage() {
           </ScrollArea>
         </section>
 
-        {/* Updates */}
+        {/* Updates Feed Section */}
         <section className="px-2">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-bold font-headline">Updates</h2>
@@ -126,7 +132,7 @@ export default function ChatPage() {
                 </div>
                 <h3 className="text-lg font-semibold mb-2">No updates yet</h3>
                 <p className="text-sm text-muted-foreground max-w-[250px] mx-auto leading-relaxed">
-                  Be the first to share something with the community!
+                  Be the first to share an update with the community!
                 </p>
               </div>
             ) : (
@@ -142,7 +148,7 @@ export default function ChatPage() {
         </section>
       </main>
 
-      {/* Bottom Navigation */}
+      {/* Persistent Bottom Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 h-20 bg-background/95 border-t border-border/40 backdrop-blur-lg flex items-center justify-around z-40 px-6 pb-4">
         <Button variant="ghost" size="icon" className="rounded-full text-primary flex flex-col items-center gap-1 hover:bg-primary/5 h-12 w-12">
           <Home className="h-6 w-6" />
@@ -157,7 +163,7 @@ export default function ChatPage() {
           <Bell className="h-6 w-6" />
         </Button>
         <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground flex flex-col items-center gap-1 hover:bg-muted h-12 w-12">
-          <User className="h-6 w-6" />
+          <UserIcon className="h-6 w-6" />
         </Button>
       </nav>
     </div>
