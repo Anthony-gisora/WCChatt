@@ -34,7 +34,7 @@ export function AuthForm({ isLogin }: { isLogin: boolean }) {
         
         await updateProfile(user, { displayName });
         
-        // Create the user profile in Firestore
+        // Create/Update the user profile in Firestore
         const userRef = doc(firestore, 'users', user.uid);
         setDocumentNonBlocking(userRef, {
           id: user.uid,
@@ -68,6 +68,7 @@ export function AuthForm({ isLogin }: { isLogin: boolean }) {
             value={displayName} 
             onChange={(e) => setDisplayName(e.target.value)}
             required={!isLogin}
+            className="h-12 rounded-xl"
           />
         </div>
       )}
@@ -80,6 +81,7 @@ export function AuthForm({ isLogin }: { isLogin: boolean }) {
           value={email} 
           onChange={(e) => setEmail(e.target.value)}
           required 
+          className="h-12 rounded-xl"
         />
       </div>
       <div className="space-y-2">
@@ -91,9 +93,10 @@ export function AuthForm({ isLogin }: { isLogin: boolean }) {
           value={password} 
           onChange={(e) => setPassword(e.target.value)}
           required 
+          className="h-12 rounded-xl"
         />
       </div>
-      <Button type="submit" className="w-full h-12 text-md" disabled={loading}>
+      <Button type="submit" className="w-full h-12 text-md font-bold rounded-xl shadow-lg shadow-primary/20" disabled={loading}>
         {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : isLogin ? 'Log In' : 'Sign Up'}
       </Button>
     </form>

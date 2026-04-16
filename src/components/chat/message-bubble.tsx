@@ -43,13 +43,11 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
   const [commentText, setCommentText] = useState('');
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
 
-  // Memoize Likes Collection
   const likesQuery = useMemoFirebase(() => {
     if (!firestore || !message.id) return null;
     return collection(firestore, 'messages', message.id, 'likes');
   }, [firestore, message.id]);
 
-  // Memoize Comments Collection
   const commentsQuery = useMemoFirebase(() => {
     if (!firestore || !message.id) return null;
     return query(
@@ -61,7 +59,6 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
   const { data: likesData } = useCollection(likesQuery);
   const { data: commentsData } = useCollection(commentsQuery);
 
-  // Ensure arrays even during loading (null) states
   const likes = likesData || [];
   const comments = commentsData || [];
 
@@ -97,25 +94,25 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
   };
 
   return (
-    <div className="bg-card rounded-3xl shadow-sm border border-border/40 overflow-hidden mb-6 transition-all hover:shadow-md">
+    <div className="bg-card rounded-3xl shadow-sm border border-border/40 overflow-hidden transition-all hover:shadow-md">
       {/* Card Header */}
       <div className="p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Avatar className="h-10 w-10">
+          <Avatar className="h-10 w-10 ring-1 ring-primary/10">
             <AvatarImage src={`https://picsum.photos/seed/${message.senderId}/100/100`} />
             <AvatarFallback>{message.senderName?.[0] || 'U'}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col">
-            <span className="text-sm font-bold leading-none">
+            <span className="text-sm font-bold leading-none flex items-center gap-1">
               {message.senderName} 
-              {isOwn && <span className="text-primary text-[10px] ml-1">(You)</span>}
+              {isOwn && <span className="bg-primary/10 text-primary text-[9px] px-1.5 py-0.5 rounded-full uppercase tracking-wider">You</span>}
             </span>
             <span className="text-[10px] text-muted-foreground mt-1">
               {format(date, 'd MMM, h:mm a')}
             </span>
           </div>
         </div>
-        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
+        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground rounded-full">
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </div>
@@ -123,18 +120,18 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
       {/* Card Content */}
       <div className="px-4 pb-2">
         {message.text && (
-          <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap mb-3">
+          <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap mb-4">
             {message.text}
           </p>
         )}
         
         {message.imageUrl && (
-          <div className="relative rounded-2xl overflow-hidden mb-3 aspect-video bg-muted">
+          <div className="relative rounded-2xl overflow-hidden mb-4 aspect-video bg-muted group">
             <Image 
               src={message.imageUrl} 
-              alt="Shared update" 
+              alt="Update image" 
               fill
-              className="object-cover"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
               unoptimized
             />
           </div>
@@ -143,49 +140,50 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
 
       {/* Card Footer */}
       <div className="px-4 py-3 flex items-center justify-between border-t border-border/30 bg-muted/5">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-5">
           <button 
             onClick={handleLike}
             className={cn(
-              "flex items-center gap-1.5 transition-colors",
+              "flex items-center gap-2 transition-all active:scale-90",
               isLiked ? "text-primary" : "text-muted-foreground hover:text-primary"
             )}
           >
-            <Heart className={cn("h-4 w-4", isLiked && "fill-current")} />
-            <span className="text-xs font-medium">{likes.length} likes</span>
+            <Heart className={cn("h-4 w-4 transition-all", isLiked && "fill-current scale-110")} />
+            <span className="text-xs font-semibold">{likes.length}</span>
           </button>
           
           <Dialog open={isCommentsOpen} onOpenChange={setIsCommentsOpen}>
             <DialogTrigger asChild>
-              <button className="flex items-center gap-1.5 text-muted-foreground hover:text-primary transition-colors">
-                <MessageCircle className="h-4 w-4" />
-                <span className="text-xs font-medium">{comments.length} comments</span>
+              <button className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors group">
+                <MessageCircle className="h-4 w-4 group-hover:scale-110 transition-transform" />
+                <span className="text-xs font-semibold">{comments.length}</span>
               </button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px] h-[80vh] flex flex-col p-0 gap-0 rounded-3xl overflow-hidden">
-              <DialogHeader className="p-4 border-b">
-                <DialogTitle>Comments</DialogTitle>
+            <DialogContent className="sm:max-w-[500px] h-[80vh] flex flex-col p-0 gap-0 rounded-[2.5rem] overflow-hidden">
+              <DialogHeader className="p-6 border-b bg-background/50 backdrop-blur-md sticky top-0 z-10">
+                <DialogTitle className="text-center font-headline font-bold">Comments</DialogTitle>
               </DialogHeader>
               
-              <ScrollArea className="flex-1 p-4">
-                <div className="space-y-4">
+              <ScrollArea className="flex-1 p-6">
+                <div className="space-y-6">
                   {comments.length === 0 ? (
-                    <div className="py-20 text-center opacity-50">
-                      <p>No comments yet. Be the first to reply!</p>
+                    <div className="py-24 text-center opacity-40">
+                      <MessageCircle className="h-12 w-12 mx-auto mb-4" />
+                      <p className="text-sm font-medium">No comments yet. Start the buzz!</p>
                     </div>
                   ) : (
                     comments.map((comment) => (
-                      <div key={comment.id} className="flex gap-3">
-                        <Avatar className="h-8 w-8 shrink-0">
+                      <div key={comment.id} className="flex gap-4 group">
+                        <Avatar className="h-9 w-9 shrink-0 ring-1 ring-primary/5">
                           <AvatarImage src={`https://picsum.photos/seed/${comment.senderId}/80/80`} />
                           <AvatarFallback>{comment.senderName?.[0] || 'U'}</AvatarFallback>
                         </Avatar>
                         <div className="flex-1">
-                          <div className="bg-muted/50 p-3 rounded-2xl">
-                            <p className="text-xs font-bold mb-1">{comment.senderName}</p>
-                            <p className="text-sm">{comment.text}</p>
+                          <div className="bg-muted/40 p-3.5 rounded-2xl group-hover:bg-muted/60 transition-colors">
+                            <p className="text-xs font-bold mb-1.5 text-primary/80">{comment.senderName}</p>
+                            <p className="text-sm leading-relaxed">{comment.text}</p>
                           </div>
-                          <p className="text-[10px] text-muted-foreground mt-1 ml-2">
+                          <p className="text-[10px] text-muted-foreground mt-1.5 ml-2 font-medium">
                             {comment.createdAt?.toDate ? format(comment.createdAt.toDate(), 'h:mm a') : 'just now'}
                           </p>
                         </div>
@@ -195,18 +193,18 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
                 </div>
               </ScrollArea>
 
-              <div className="p-4 border-t bg-background">
-                <div className="flex gap-2">
+              <div className="p-6 border-t bg-background/80 backdrop-blur-md">
+                <div className="flex gap-3">
                   <Input 
                     placeholder="Write a comment..." 
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handlePostComment()}
-                    className="rounded-full bg-muted/50 border-none focus-visible:ring-primary/20"
+                    className="rounded-full bg-muted/50 border-none focus-visible:ring-primary/20 h-11 px-5"
                   />
                   <Button 
                     size="icon" 
-                    className="rounded-full shrink-0" 
+                    className="rounded-full shrink-0 h-11 w-11 shadow-lg shadow-primary/20" 
                     disabled={!commentText.trim()}
                     onClick={handlePostComment}
                   >
@@ -217,7 +215,7 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
             </DialogContent>
           </Dialog>
         </div>
-        <button className="text-muted-foreground hover:text-primary transition-colors">
+        <button className="text-muted-foreground hover:text-primary transition-all active:scale-90 p-1">
           <Share2 className="h-4 w-4" />
         </button>
       </div>
