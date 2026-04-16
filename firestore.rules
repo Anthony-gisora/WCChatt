@@ -1,18 +1,7 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    /**
-     * WCChatt Security Rules Documentation
-     *
-     * Core Philosophy:
-     * This ruleset implements a strict ownership-based model to ensure data privacy and integrity. 
-     * It leverages Authorization Independence by relying on path parameters and denormalized 
-     * ownership fields (like senderId) to make fast, efficient security decisions without 
-     * requiring expensive get() calls.
-     */
-
-    // --- Helper Functions ---
 
     function isSignedIn() {
       return request.auth != null;
@@ -22,43 +11,32 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isSender(senderId) {
-      return isSignedIn() && request.auth.uid == senderId;
-    }
-
-    function isExistingOwner(userId) {
-      return resource != null && isOwner(userId);
-    }
-
-    function isExistingSender(senderId) {
-      return resource != null && isSender(senderId);
-    }
-
-    // --- Collection Rules ---
-
     match /users/{userId} {
       allow get, list: if isSignedIn();
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
     }
 
     match /messages/{messageId} {
       allow get, list: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
-      allow update: if isExistingSender(resource.data.senderId) && request.resource.data.senderId == resource.data.senderId;
-      allow delete: if isExistingSender(resource.data.senderId);
+      allow update, delete: if isSignedIn() && resource.data.senderId == request.auth.uid;
+
+      match /likes/{userId} {
+        allow read: if isSignedIn();
+        allow write: if isOwner(userId);
+      }
+
+      match /comments/{commentId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
+        allow update, delete: if isSignedIn() && resource.data.senderId == request.auth.uid;
+      }
     }
 
-    /**
-     * @description Rules for tracking daily image uploads.
-     * @path /userDailyLimits/{limitId}
-     * We use a regex match to ensure the limitId starts with the user's UID.
-     */
     match /userDailyLimits/{limitId} {
       allow get: if isSignedIn() && limitId.matches("^" + request.auth.uid + ".*");
       allow create, update: if isSignedIn() && limitId.matches("^" + request.auth.uid + ".*");
     }
-    
   }
 }

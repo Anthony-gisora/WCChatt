@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -21,11 +22,35 @@
       "properties": {
         "id": { "type": "string" },
         "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
         "text": { "type": "string" },
         "imageUrl": { "type": "string", "format": "uri" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "senderId", "text", "createdAt"]
+    },
+    "Like": {
+      "title": "Like",
+      "type": "object",
+      "description": "Represents a user's like on a message.",
+      "properties": {
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "type": "object",
+      "description": "Represents a comment on a message.",
+      "properties": {
+        "id": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "senderId", "senderName", "text", "createdAt"]
     },
     "UserDailyLimit": {
       "title": "UserDailyLimit",
@@ -49,6 +74,14 @@
     "/messages/{messageId}": {
       "schema": { "$ref": "#/backend/entities/Message" },
       "description": "Global chat messages."
+    },
+    "/messages/{messageId}/likes/{userId}": {
+      "schema": { "$ref": "#/backend/entities/Like" },
+      "description": "Likes on a specific message."
+    },
+    "/messages/{messageId}/comments/{commentId}": {
+      "schema": { "$ref": "#/backend/entities/Comment" },
+      "description": "Comments on a specific message."
     },
     "/userDailyLimits/{limitId}": {
       "schema": { "$ref": "#/backend/entities/UserDailyLimit" },
