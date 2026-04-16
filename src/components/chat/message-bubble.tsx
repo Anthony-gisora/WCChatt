@@ -146,13 +146,13 @@ export function MessageBubble({ message, isOwn, onChatDirect }: { message: Messa
     <div className="bg-card rounded-3xl shadow-sm border border-border/40 overflow-hidden transition-all hover:shadow-md">
       <div className="p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Avatar className="h-10 w-10 ring-1 ring-primary/10">
+          <Avatar className="h-10 w-10 ring-1 ring-primary/10 cursor-pointer transition-transform hover:scale-105" onClick={onChatDirect}>
             <AvatarImage src={`https://picsum.photos/seed/${message.senderId}/100/100`} />
             <AvatarFallback>{message.senderName?.[0] || 'U'}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold leading-none">{message.senderName}</span>
+              <span className="text-sm font-bold leading-none cursor-pointer hover:text-primary transition-colors" onClick={onChatDirect}>{message.senderName}</span>
               {isOwn && <span className="bg-primary/10 text-primary text-[9px] px-1.5 py-0.5 rounded-full font-bold">YOU</span>}
               {hasSpecial && <Star className="h-3 w-3 text-accent fill-accent animate-pulse" />}
             </div>
@@ -162,7 +162,7 @@ export function MessageBubble({ message, isOwn, onChatDirect }: { message: Messa
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground rounded-full">
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground rounded-full cursor-pointer">
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -194,22 +194,37 @@ export function MessageBubble({ message, isOwn, onChatDirect }: { message: Messa
       <div className="px-4 pb-2">
         {message.text && <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap mb-4">{message.text}</p>}
         {message.imageUrl && (
-          <div className="relative rounded-2xl overflow-hidden mb-4 aspect-video bg-muted group">
+          <div className="relative rounded-2xl overflow-hidden mb-4 aspect-video bg-muted group cursor-pointer">
             <Image src={message.imageUrl} alt="Update" fill className="object-cover transition-transform duration-500 group-hover:scale-105" unoptimized />
+          </div>
+        )}
+
+        {/* Render accepted special messages */}
+        {specialMessages.length > 0 && (
+          <div className="mb-4 space-y-2">
+            {specialMessages.map((sm) => (
+              <div key={sm.id} className="bg-accent/5 border-l-4 border-accent p-3 rounded-r-2xl animate-in slide-in-from-left-2 fade-in duration-500">
+                <div className="flex items-center gap-2 mb-1">
+                  <Star className="h-3 w-3 text-accent fill-accent" />
+                  <span className="text-[10px] font-bold text-accent uppercase tracking-wider">Approved Special from {sm.senderName}</span>
+                </div>
+                <p className="text-sm italic text-foreground/80 leading-snug">"{sm.text}"</p>
+              </div>
+            ))}
           </div>
         )}
       </div>
 
       <div className="px-4 py-3 flex items-center justify-between border-t border-border/30 bg-muted/5">
         <div className="flex items-center gap-5">
-          <button onClick={handleLike} className={cn("flex items-center gap-2 transition-all active:scale-90", isLiked ? "text-primary" : "text-muted-foreground hover:text-primary")}>
+          <button onClick={handleLike} className={cn("flex items-center gap-2 transition-all active:scale-90 cursor-pointer", isLiked ? "text-primary" : "text-muted-foreground hover:text-primary")}>
             <Heart className={cn("h-4 w-4", isLiked && "fill-current scale-110")} />
             <span className="text-xs font-semibold">{likes.length}</span>
           </button>
           
           <Dialog open={isCommentsOpen} onOpenChange={setIsCommentsOpen}>
             <DialogTrigger asChild>
-              <button className="flex items-center gap-2 text-muted-foreground hover:text-primary group">
+              <button className="flex items-center gap-2 text-muted-foreground hover:text-primary group cursor-pointer">
                 <MessageCircle className="h-4 w-4 group-hover:scale-110 transition-transform" />
                 <span className="text-xs font-semibold">{comments.length}</span>
               </button>
@@ -226,7 +241,7 @@ export function MessageBubble({ message, isOwn, onChatDirect }: { message: Messa
                   ))}
                 </div>
               </ScrollArea>
-              <div className="p-6 border-t flex gap-3"><Input placeholder="Comment..." value={commentText} onChange={(e) => setCommentText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handlePostComment()} className="rounded-full" /><Button size="icon" className="rounded-full" onClick={handlePostComment} disabled={!commentText.trim()}><Send className="h-4 w-4" /></Button></div>
+              <div className="p-6 border-t flex gap-3"><Input placeholder="Comment..." value={commentText} onChange={(e) => setCommentText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handlePostComment()} className="rounded-full" /><Button size="icon" className="rounded-full cursor-pointer" onClick={handlePostComment} disabled={!commentText.trim()}><Send className="h-4 w-4" /></Button></div>
             </DialogContent>
           </Dialog>
 
@@ -249,7 +264,7 @@ export function MessageBubble({ message, isOwn, onChatDirect }: { message: Messa
             <p className="text-[10px] text-muted-foreground mt-3 bg-muted/50 p-3 rounded-xl">This message will only be visible on the post once the creator accepts it.</p>
           </div>
           <DialogFooter>
-            <Button className="w-full rounded-2xl bg-accent text-accent-foreground font-bold h-12" onClick={handleSendSpecial} disabled={!specialMsgText.trim()}>Send Request</Button>
+            <Button className="w-full rounded-2xl bg-accent text-accent-foreground font-bold h-12 cursor-pointer shadow-lg shadow-accent/20" onClick={handleSendSpecial} disabled={!specialMsgText.trim()}>Send Request</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

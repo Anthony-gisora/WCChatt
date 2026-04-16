@@ -183,10 +183,10 @@ export default function ChatPage() {
   const renderNotifications = () => (
     <div className="flex flex-col h-full bg-background animate-in fade-in slide-in-from-right-4">
       <header className="h-20 border-b flex items-center px-6 sticky top-0 bg-background z-10">
-        <Button variant="ghost" size="icon" className="rounded-full mr-4" onClick={() => setActiveView('feed')}>
+        <Button variant="ghost" size="icon" className="rounded-full mr-4 cursor-pointer" onClick={() => setActiveView('feed')}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
-        <h2 className="text-xl font-bold font-headline">Notifications</h2>
+        <h2 className="text-xl font-bold font-headline text-foreground">Notifications</h2>
       </header>
       <ScrollArea className="flex-1 p-6">
         <div className="space-y-4 max-w-xl mx-auto">
@@ -197,21 +197,21 @@ export default function ChatPage() {
             </div>
           ) : (
             notifications.map((n) => (
-              <div key={n.id} className="bg-card p-5 rounded-3xl border border-border/40 shadow-sm flex items-start gap-4">
-                <Avatar className="h-10 w-10 ring-2 ring-primary/5">
+              <div key={n.id} className="bg-card p-5 rounded-3xl border border-border/40 shadow-sm flex items-start gap-4 animate-in zoom-in-95 duration-300">
+                <Avatar className="h-10 w-10 ring-2 ring-primary/5 cursor-pointer">
                   <AvatarImage src={`https://picsum.photos/seed/${n.fromId}/100/100`} />
                   <AvatarFallback>{n.fromName?.[0]}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 space-y-3">
-                  <p className="text-sm leading-tight">
+                  <p className="text-sm leading-tight text-foreground">
                     <span className="font-bold">{n.fromName}</span> {n.type === 'friend_request' ? 'wants to be your friend.' : 'sent a special message request.'}
                   </p>
                   {n.text && <p className="text-xs text-muted-foreground bg-muted/30 p-2 rounded-xl italic">"{n.text}"</p>}
                   <div className="flex gap-2">
-                    <Button size="sm" className="rounded-full h-8 px-4 font-bold" onClick={() => n.type === 'friend_request' ? handleAcceptFriend(n) : handleAcceptSpecial(n)}>
+                    <Button size="sm" className="rounded-full h-8 px-4 font-bold cursor-pointer" onClick={() => n.type === 'friend_request' ? handleAcceptFriend(n) : handleAcceptSpecial(n)}>
                       Accept
                     </Button>
-                    <Button variant="ghost" size="sm" className="rounded-full h-8 px-4 text-destructive" onClick={() => deleteDocumentNonBlocking(doc(firestore, 'users', user.uid, 'notifications', n.id))}>
+                    <Button variant="ghost" size="sm" className="rounded-full h-8 px-4 text-destructive cursor-pointer hover:bg-destructive/5" onClick={() => deleteDocumentNonBlocking(doc(firestore, 'users', user.uid, 'notifications', n.id))}>
                       Dismiss
                     </Button>
                   </div>
@@ -230,7 +230,7 @@ export default function ChatPage() {
         <div className="flex flex-col h-screen bg-background">
           <header className="h-20 bg-background/80 backdrop-blur-md px-4 flex items-center justify-between sticky top-0 z-50 border-b border-border/40">
             <div className="flex items-center gap-3">
-              <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setActiveView('chat-list')}>
+              <Button variant="ghost" size="icon" className="rounded-full cursor-pointer" onClick={() => setActiveView('chat-list')}>
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <Avatar className="h-10 w-10 ring-2 ring-primary/10">
@@ -238,7 +238,7 @@ export default function ChatPage() {
                 <AvatarFallback>{selectedChatUser.displayName?.[0]}</AvatarFallback>
               </Avatar>
               <div>
-                <h2 className="text-sm font-bold tracking-tight">{selectedChatUser.displayName}</h2>
+                <h2 className="text-sm font-bold tracking-tight text-foreground">{selectedChatUser.displayName}</h2>
                 <p className="text-[10px] text-primary font-bold uppercase tracking-widest">Active Chat</p>
               </div>
             </div>
@@ -246,7 +246,7 @@ export default function ChatPage() {
           <ScrollArea className="flex-1 p-4">
             <div className="space-y-4">
               {dmList.map((msg) => (
-                <div key={msg.id} className={cn("flex flex-col max-w-[80%]", msg.senderId === user.uid ? "ml-auto items-end" : "mr-auto items-start")}>
+                <div key={msg.id} className={cn("flex flex-col max-w-[80%] animate-in slide-in-from-bottom-2", msg.senderId === user.uid ? "ml-auto items-end" : "mr-auto items-start")}>
                   <div className={cn("p-3 rounded-2xl text-sm shadow-sm", msg.senderId === user.uid ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-muted text-foreground rounded-tl-none")}>
                     {msg.text}
                   </div>
@@ -260,7 +260,7 @@ export default function ChatPage() {
           <div className="p-4 bg-background border-t border-border/40 pb-8">
             <div className="flex gap-2 max-w-2xl mx-auto">
               <Input placeholder="Type a message..." className="rounded-2xl bg-muted/50 border-none h-12" value={dmText} onChange={(e) => setDmText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSendDM()} />
-              <Button size="icon" className="rounded-full h-12 w-12 shrink-0 shadow-lg shadow-primary/20" disabled={!dmText.trim()} onClick={handleSendDM}>
+              <Button size="icon" className="rounded-full h-12 w-12 shrink-0 shadow-lg shadow-primary/20 cursor-pointer" disabled={!dmText.trim()} onClick={handleSendDM}>
                 <Send className="h-5 w-5" />
               </Button>
             </div>
@@ -273,8 +273,8 @@ export default function ChatPage() {
           <header className="h-20 bg-background/80 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-50 border-b border-border/40">
             {!isSearching ? (
               <>
-                <div className="flex items-center gap-3 cursor-pointer" onClick={() => { setActiveView('feed'); setIsSearching(false); setSearchQuery(''); }}>
-                  <div className="p-2 bg-primary rounded-xl shadow-lg shadow-primary/20">
+                <div className="flex items-center gap-3 cursor-pointer group" onClick={() => { setActiveView('feed'); setIsSearching(false); setSearchQuery(''); }}>
+                  <div className="p-2 bg-primary rounded-xl shadow-lg shadow-primary/20 group-hover:scale-105 transition-transform">
                     <MessageSquare className="h-6 w-6 text-primary-foreground" />
                   </div>
                   <div>
@@ -285,16 +285,16 @@ export default function ChatPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="icon" className="rounded-full hover:bg-muted" onClick={() => setIsSearching(true)}>
+                  <Button variant="ghost" size="icon" className="rounded-full hover:bg-muted cursor-pointer" onClick={() => setIsSearching(true)}>
                     <Search className="h-5 w-5" />
                   </Button>
                   <div className="relative">
-                    <Button variant="ghost" size="icon" className="rounded-full hover:bg-muted" onClick={() => setActiveView('notifications')}>
+                    <Button variant="ghost" size="icon" className="rounded-full hover:bg-muted cursor-pointer" onClick={() => setActiveView('notifications')}>
                       <Bell className="h-5 w-5" />
                       {notifications.length > 0 && <span className="absolute top-1 right-1 h-3 w-3 bg-destructive rounded-full border-2 border-background" />}
                     </Button>
                   </div>
-                  <Button variant="ghost" size="icon" onClick={() => auth.signOut()} className="rounded-full text-destructive hover:bg-destructive/10">
+                  <Button variant="ghost" size="icon" onClick={() => auth.signOut()} className="rounded-full text-destructive hover:bg-destructive/10 cursor-pointer">
                     <LogOut className="h-5 w-5" />
                   </Button>
                 </div>
@@ -302,7 +302,7 @@ export default function ChatPage() {
             ) : (
               <div className="flex-1 flex items-center gap-4">
                 <Input autoFocus placeholder="Search updates or members..." className="w-full h-11 bg-muted/50 border-none rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-                <Button variant="ghost" size="icon" onClick={() => { setIsSearching(false); setSearchQuery(''); }}>
+                <Button variant="ghost" size="icon" className="cursor-pointer" onClick={() => { setIsSearching(false); setSearchQuery(''); }}>
                   <X className="h-5 w-5" />
                 </Button>
               </div>
@@ -315,7 +315,7 @@ export default function ChatPage() {
                 {!searchQuery && (
                   <section className="mb-10">
                     <div className="flex items-center justify-between mb-5 px-2">
-                      <h2 className="text-lg font-bold font-headline">Community Members</h2>
+                      <h2 className="text-lg font-bold font-headline text-foreground">Community Members</h2>
                       <span className="bg-primary/10 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full">
                         {users.length} Active
                       </span>
@@ -324,11 +324,11 @@ export default function ChatPage() {
                       <div className="flex gap-5 pb-4 px-2">
                         {users.map((u) => (
                           <div key={u.id} className="flex flex-col items-center gap-2 group cursor-pointer" onClick={() => { if (u.id !== user.uid) { setSelectedChatUser(u); setActiveView('direct-chat'); } }}>
-                            <Avatar className="h-14 w-14 ring-2 ring-primary/20 ring-offset-2 transition-all group-hover:scale-105">
+                            <Avatar className="h-14 w-14 ring-2 ring-primary/20 ring-offset-2 transition-all group-hover:scale-105 shadow-sm">
                               <AvatarImage src={u.profilePictureUrl || `https://picsum.photos/seed/${u.id}/100/100`} />
                               <AvatarFallback className="bg-primary/10 text-primary font-bold">{u.displayName?.[0]?.toUpperCase()}</AvatarFallback>
                             </Avatar>
-                            <span className="text-[10px] font-bold truncate w-16 text-center">{u.id === user.uid ? 'You' : u.displayName?.split(' ')[0]}</span>
+                            <span className="text-[10px] font-bold truncate w-16 text-center text-foreground/80">{u.id === user.uid ? 'You' : u.displayName?.split(' ')[0]}</span>
                           </div>
                         ))}
                       </div>
@@ -338,27 +338,34 @@ export default function ChatPage() {
                 )}
                 <section className="px-2">
                   <div className="flex items-center justify-between mb-8">
-                    <h2 className="text-2xl font-black font-headline tracking-tighter">Updates</h2>
-                    <Button variant="outline" size="sm" className="rounded-full gap-2 h-9 px-4">
+                    <h2 className="text-2xl font-black font-headline tracking-tighter text-foreground">Updates</h2>
+                    <Button variant="outline" size="sm" className="rounded-full gap-2 h-9 px-4 cursor-pointer hover:bg-muted">
                       <Filter className="h-3.5 w-3.5" />
                       <span className="text-xs font-bold uppercase tracking-wider">Latest</span>
                     </Button>
                   </div>
                   <div className="space-y-8">
-                    {filteredMessages.map((msg) => (
-                      <MessageBubble 
-                        key={msg.id} 
-                        message={msg} 
-                        isOwn={msg.senderId === user.uid} 
-                        onChatDirect={() => handleChatDirect(msg.senderId)}
-                      />
-                    ))}
+                    {filteredMessages.length === 0 ? (
+                      <div className="py-20 text-center opacity-30">
+                        <MessageSquare className="h-12 w-12 mx-auto mb-4" />
+                        <p className="text-sm font-medium">No updates found.</p>
+                      </div>
+                    ) : (
+                      filteredMessages.map((msg) => (
+                        <MessageBubble 
+                          key={msg.id} 
+                          message={msg} 
+                          isOwn={msg.senderId === user.uid} 
+                          onChatDirect={() => handleChatDirect(msg.senderId)}
+                        />
+                      ))
+                    )}
                   </div>
                 </section>
               </>
             ) : (
               <section className="px-2">
-                <h2 className="text-3xl font-black font-headline tracking-tighter mb-8">Chat List</h2>
+                <h2 className="text-3xl font-black font-headline tracking-tighter mb-8 text-foreground">Chat List</h2>
                 <div className="space-y-4">
                   {chatListUsers.length === 0 ? (
                     <div className="py-32 text-center opacity-40">
@@ -367,15 +374,15 @@ export default function ChatPage() {
                     </div>
                   ) : (
                     chatListUsers.map((u) => (
-                      <div key={u.id} className="bg-card p-4 rounded-3xl border border-border/40 flex items-center justify-between hover:shadow-md transition-all cursor-pointer group" onClick={() => { setSelectedChatUser(u); setActiveView('direct-chat'); }}>
+                      <div key={u.id} className="bg-card p-4 rounded-3xl border border-border/40 flex items-center justify-between hover:shadow-md transition-all cursor-pointer group animate-in slide-in-from-right-4 duration-300" onClick={() => { setSelectedChatUser(u); setActiveView('direct-chat'); }}>
                         <div className="flex items-center gap-4">
-                          <Avatar className="h-12 w-12">
+                          <Avatar className="h-12 w-12 group-hover:scale-105 transition-transform">
                             <AvatarImage src={u.profilePictureUrl || `https://picsum.photos/seed/${u.id}/100/100`} />
                             <AvatarFallback>{u.displayName?.[0]}</AvatarFallback>
                           </Avatar>
-                          <h3 className="font-bold group-hover:text-primary transition-colors">{u.displayName}</h3>
+                          <h3 className="font-bold group-hover:text-primary transition-colors text-foreground">{u.displayName}</h3>
                         </div>
-                        <Button variant="ghost" size="icon" className="rounded-full bg-primary/5 text-primary">
+                        <Button variant="ghost" size="icon" className="rounded-full bg-primary/5 text-primary cursor-pointer group-hover:bg-primary group-hover:text-primary-foreground transition-all">
                           <MessageSquare className="h-5 w-5" />
                         </Button>
                       </div>
@@ -387,20 +394,20 @@ export default function ChatPage() {
           </main>
 
           <nav className="fixed bottom-0 left-0 right-0 h-20 bg-background/95 border-t border-border/40 backdrop-blur-xl flex items-center justify-around z-50 px-8 pb-4">
-            <Button variant="ghost" size="icon" className={cn("rounded-full h-12 w-12", activeView === 'feed' ? "text-primary" : "text-muted-foreground")} onClick={() => setActiveView('feed')}>
+            <Button variant="ghost" size="icon" className={cn("rounded-full h-12 w-12 cursor-pointer transition-transform active:scale-90", activeView === 'feed' ? "text-primary" : "text-muted-foreground")} onClick={() => setActiveView('feed')}>
               <Home className="h-7 w-7" />
             </Button>
-            <Button variant="ghost" size="icon" className={cn("rounded-full h-12 w-12", activeView === 'chat-list' ? "text-primary" : "text-muted-foreground")} onClick={() => setActiveView('chat-list')}>
+            <Button variant="ghost" size="icon" className={cn("rounded-full h-12 w-12 cursor-pointer transition-transform active:scale-90", activeView === 'chat-list' ? "text-primary" : "text-muted-foreground")} onClick={() => setActiveView('chat-list')}>
               <MessageSquare className="h-7 w-7" />
             </Button>
             <div className="relative -top-10 scale-110">
               <MessageInput />
             </div>
-            <Button variant="ghost" size="icon" className={cn("rounded-full h-12 w-12", activeView === 'notifications' ? "text-primary" : "text-muted-foreground")} onClick={() => setActiveView('notifications')}>
+            <Button variant="ghost" size="icon" className={cn("rounded-full h-12 w-12 cursor-pointer transition-transform active:scale-90", activeView === 'notifications' ? "text-primary" : "text-muted-foreground")} onClick={() => setActiveView('notifications')}>
               <Bell className="h-7 w-7" />
               {notifications.length > 0 && <span className="absolute top-1 right-1 h-2 w-2 bg-destructive rounded-full" />}
             </Button>
-            <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 overflow-hidden ring-2 ring-primary/20">
+            <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 overflow-hidden ring-2 ring-primary/20 cursor-pointer hover:ring-primary transition-all">
               <Avatar className="h-full w-full">
                 <AvatarImage src={user.photoURL || `https://picsum.photos/seed/${user.uid}/100/100`} />
                 <AvatarFallback>{user.displayName?.[0]}</AvatarFallback>
