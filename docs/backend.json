@@ -25,7 +25,8 @@
         "senderName": { "type": "string" },
         "text": { "type": "string" },
         "imageUrl": { "type": "string", "format": "uri" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "createdAt": { "type": "string", "format": "date-time" },
+        "chatId": { "type": "string" }
       },
       "required": ["id", "senderId", "text", "createdAt"]
     },
@@ -86,6 +87,10 @@
     "/userDailyLimits/{limitId}": {
       "schema": { "$ref": "#/backend/entities/UserDailyLimit" },
       "description": "Tracks daily upload limits."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/backend/entities/Message" },
+      "description": "Private messages between users."
     }
   }
 }

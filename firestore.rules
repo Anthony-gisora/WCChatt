@@ -35,8 +35,13 @@ service cloud.firestore {
     }
 
     match /userDailyLimits/{limitId} {
-      allow get: if isSignedIn() && limitId.matches("^" + request.auth.uid + ".*");
-      allow create, update: if isSignedIn() && limitId.matches("^" + request.auth.uid + ".*");
+      allow get: if isSignedIn() && (limitId.matches("^" + request.auth.uid + ".*") || limitId.startsWith(request.auth.uid));
+      allow create, update: if isSignedIn() && (limitId.matches("^" + request.auth.uid + ".*") || limitId.startsWith(request.auth.uid));
+    }
+
+    match /chats/{chatId}/messages/{messageId} {
+      // chatId is composed of two user IDs sorted and joined with an underscore
+      allow read, write: if isSignedIn() && request.auth.uid in chatId.split('_');
     }
   }
 }
