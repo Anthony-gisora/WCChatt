@@ -25,13 +25,6 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 
 type View = 'feed' | 'chat-list' | 'direct-chat' | 'notifications';
 
@@ -92,29 +85,16 @@ export default function ChatPage() {
   
   const messages = messagesData || [];
   const users = usersData || [];
-  const friendships = friendshipsData || [];
   const notifications = notificationsData || [];
 
-  // Filter users who are friends
-  const friendUids = useMemo(() => {
-    return friendships
-      .filter(f => f.status === 'accepted')
-      .flatMap(f => f.uids)
-      .filter(uid => uid !== user?.uid);
-  }, [friendships, user]);
-
-  const friendUsers = useMemo(() => {
-    return users.filter(u => friendUids.includes(u.id));
-  }, [users, friendUids]);
-
-  // Sort and filter users for chat list
   const chatListUsers = useMemo(() => {
-    if (!user) return [];
-    const list = friendUsers;
+    if (!user || !users) return [];
+    // Show all users as requested, excluding self
+    const list = users.filter(u => u.id !== user.uid);
     if (!searchQuery) return list;
     const q = searchQuery.toLowerCase();
     return list.filter(u => u.displayName?.toLowerCase().includes(q));
-  }, [friendUsers, user, searchQuery]);
+  }, [users, user, searchQuery]);
 
   const filteredMessages = useMemo(() => {
     if (!searchQuery.trim()) return messages;
@@ -285,7 +265,7 @@ export default function ChatPage() {
           <header className="h-20 bg-background/80 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-50 border-b border-border/40">
             {!isSearching ? (
               <>
-                <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveView('feed')}>
+                <div className="flex items-center gap-3 cursor-pointer" onClick={() => { setActiveView('feed'); setIsSearching(false); setSearchQuery(''); }}>
                   <div className="p-2 bg-primary rounded-xl shadow-lg shadow-primary/20">
                     <MessageSquare className="h-6 w-6 text-primary-foreground" />
                   </div>
@@ -313,7 +293,7 @@ export default function ChatPage() {
               </>
             ) : (
               <div className="flex-1 flex items-center gap-4">
-                <Input autoFocus placeholder="Search..." className="w-full h-11 bg-muted/50 border-none rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+                <Input autoFocus placeholder="Search updates or members..." className="w-full h-11 bg-muted/50 border-none rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
                 <Button variant="ghost" size="icon" onClick={() => { setIsSearching(false); setSearchQuery(''); }}>
                   <X className="h-5 w-5" />
                 </Button>
@@ -335,7 +315,7 @@ export default function ChatPage() {
                     <ScrollArea className="w-full whitespace-nowrap">
                       <div className="flex gap-5 pb-4 px-2">
                         {users.map((u) => (
-                          <div key={u.id} className="flex flex-col items-center gap-2 group cursor-pointer" onClick={() => { if (u.id !== user.uid) { setSelectedChatUser(u); setActiveView('chat-list'); } }}>
+                          <div key={u.id} className="flex flex-col items-center gap-2 group cursor-pointer" onClick={() => { if (u.id !== user.uid) { setSelectedChatUser(u); setActiveView('direct-chat'); } }}>
                             <Avatar className="h-14 w-14 ring-2 ring-primary/20 ring-offset-2 transition-all group-hover:scale-105">
                               <AvatarImage src={u.profilePictureUrl || `https://picsum.photos/seed/${u.id}/100/100`} />
                               <AvatarFallback className="bg-primary/10 text-primary font-bold">{u.displayName?.[0]?.toUpperCase()}</AvatarFallback>
@@ -365,12 +345,12 @@ export default function ChatPage() {
               </>
             ) : (
               <section className="px-2">
-                <h2 className="text-3xl font-black font-headline tracking-tighter mb-8">Friends List</h2>
+                <h2 className="text-3xl font-black font-headline tracking-tighter mb-8">Chat List</h2>
                 <div className="space-y-4">
                   {chatListUsers.length === 0 ? (
                     <div className="py-32 text-center opacity-40">
                       <UserIcon className="h-12 w-12 mx-auto mb-4" />
-                      <p className="text-sm">No friends added yet. Add friends from their posts to start chatting!</p>
+                      <p className="text-sm">No members found.</p>
                     </div>
                   ) : (
                     chatListUsers.map((u) => (

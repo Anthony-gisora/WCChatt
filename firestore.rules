@@ -11,6 +11,10 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isMessageOwner(messageId) {
+      return isSignedIn() && get(/databases/$(database)/documents/messages/$(messageId)).data.senderId == request.auth.uid;
+    }
+
     match /users/{userId} {
       allow get, list: if isSignedIn();
       allow create: if isOwner(userId);
@@ -38,15 +42,19 @@ service cloud.firestore {
       }
 
       match /specialRequests/{requestId} {
-        // Allow reading if the user is the sender, the message owner, or if the request is accepted
-        allow read: if isSignedIn() && (
+        // Simplified read rules to allow list operations when filtered by status
+        allow list: if isSignedIn() && (
+          resource.data.status == 'accepted' || 
+          isMessageOwner(messageId)
+        );
+        allow get: if isSignedIn() && (
           resource.data.status == 'accepted' || 
           resource.data.senderId == request.auth.uid || 
-          get(/databases/$(database)/documents/messages/$(messageId)).data.senderId == request.auth.uid
+          isMessageOwner(messageId)
         );
         allow create: if isSignedIn();
         // Only the message owner can update the status (accept/reject)
-        allow update: if isSignedIn() && get(/databases/$(database)/documents/messages/$(messageId)).data.senderId == request.auth.uid;
+        allow update: if isSignedIn() && isMessageOwner(messageId);
       }
     }
 
@@ -60,7 +68,12 @@ service cloud.firestore {
     }
 
     match /friendships/{friendshipId} {
-      allow read, write: if isSignedIn() && (request.auth.uid in resource.data.uids || (request.method == 'create' && request.auth.uid in request.resource.data.uids));
+      // Allow listing friendships where the user is a participant
+      allow list: if isSignedIn() && request.auth.uid in resource.data.uids;
+      allow get: if isSignedIn() && request.auth.uid in resource.data.uids;
+      allow create: if isSignedIn() && request.auth.uid in request.resource.data.uids;
+      allow update: if isSignedIn() && request.auth.uid in resource.data.uids;
+      allow delete: if isSignedIn() && request.auth.uid in resource.data.uids;
     }
   }
 }
