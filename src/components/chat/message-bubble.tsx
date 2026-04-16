@@ -17,7 +17,7 @@ import {
   addDocumentNonBlocking
 } from '@/firebase';
 import { collection, doc, serverTimestamp, query, orderBy, where, addDoc } from 'firebase/firestore';
-import { cn } from '@/lib/utils';
+import { cn } from '@/utils';
 import {
   Dialog,
   DialogContent,
@@ -103,6 +103,19 @@ export function MessageBubble({ message, isOwn, isFriend, onChatDirect }: { mess
 
   const handleAddFriend = () => {
     if (!user || !firestore || isOwn || isFriend) return;
+    
+    // Create a pending friendship document to track the state
+    const friendshipId = [user.uid, message.senderId].sort().join('_');
+    const friendshipRef = doc(firestore, 'friendships', friendshipId);
+    
+    setDocumentNonBlocking(friendshipRef, {
+      uids: [user.uid, message.senderId],
+      status: 'pending',
+      createdAt: serverTimestamp(),
+      initiatedBy: user.uid
+    }, { merge: true });
+
+    // Send notification
     const notifRef = collection(firestore, 'users', message.senderId, 'notifications');
     addDocumentNonBlocking(notifRef, {
       type: 'friend_request',
@@ -110,6 +123,7 @@ export function MessageBubble({ message, isOwn, isFriend, onChatDirect }: { mess
       fromName: user.displayName || 'Someone',
       createdAt: serverTimestamp()
     });
+    
     toast({ title: "Friend Request Sent", description: `You sent a request to ${message.senderName}.` });
   };
 

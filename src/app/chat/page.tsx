@@ -88,7 +88,21 @@ export default function ChatPage() {
   const friendships = friendshipsData || [];
   const notifications = notificationsData || [];
 
+  // UIDs of users who have an ACCEPTED friendship
   const anyFriendshipUids = useMemo(() => {
+    if (!user) return new Set<string>();
+    const ids = new Set<string>();
+    friendships.forEach(f => {
+      if (f.status === 'accepted') {
+        const otherId = f.uids.find((id: string) => id !== user.uid);
+        if (otherId) ids.add(otherId);
+      }
+    });
+    return ids;
+  }, [friendships, user]);
+
+  // Track ALL connections (pending or accepted) to manage "Add Friend" visibility
+  const allConnectionUids = useMemo(() => {
     if (!user) return new Set<string>();
     const ids = new Set<string>();
     friendships.forEach(f => {
@@ -104,13 +118,13 @@ export default function ChatPage() {
   }, [users, user]);
 
   const chatListUsers = useMemo(() => {
-    if (!user || !users || !anyFriendshipUids) return [];
-    // Display users who are friends OR users you have a chat history with
+    if (!user || !users) return [];
+    // Display users who are friends (accepted friendship)
     const list = users.filter(u => anyFriendshipUids.has(u.id));
     if (!searchQuery) return list;
     const q = searchQuery.toLowerCase();
     return list.filter(u => u.displayName?.toLowerCase().includes(q));
-  }, [users, user, searchQuery, anyFriendshipUids]);
+  }, [users, searchQuery, anyFriendshipUids]);
 
   const filteredMessages = useMemo(() => {
     if (!searchQuery.trim()) return messages;
@@ -384,7 +398,7 @@ export default function ChatPage() {
                         key={msg.id} 
                         message={msg} 
                         isOwn={msg.senderId === user.uid} 
-                        isFriend={anyFriendshipUids.has(msg.senderId)}
+                        isFriend={allConnectionUids.has(msg.senderId)}
                         onChatDirect={() => {
                           const targetUser = users.find(u => u.id === msg.senderId);
                           if (targetUser) handleStartChat(targetUser);
