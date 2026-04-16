@@ -58,10 +58,14 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
     );
   }, [firestore, message.id]);
 
-  const { data: likes = [] } = useCollection(likesQuery);
-  const { data: comments = [] } = useCollection(commentsQuery);
+  const { data: likesData } = useCollection(likesQuery);
+  const { data: commentsData } = useCollection(commentsQuery);
 
-  const isLiked = likes?.some(l => l.id === user?.uid);
+  // Ensure arrays even during loading (null) states
+  const likes = likesData || [];
+  const comments = commentsData || [];
+
+  const isLiked = likes.some(l => l.id === user?.uid);
   const date = message.timestamp?.toDate ? message.timestamp.toDate() : new Date();
 
   const handleLike = () => {
@@ -148,14 +152,14 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
             )}
           >
             <Heart className={cn("h-4 w-4", isLiked && "fill-current")} />
-            <span className="text-xs font-medium">{likes?.length || 0} likes</span>
+            <span className="text-xs font-medium">{likes.length} likes</span>
           </button>
           
           <Dialog open={isCommentsOpen} onOpenChange={setIsCommentsOpen}>
             <DialogTrigger asChild>
               <button className="flex items-center gap-1.5 text-muted-foreground hover:text-primary transition-colors">
                 <MessageCircle className="h-4 w-4" />
-                <span className="text-xs font-medium">{comments?.length || 0} comments</span>
+                <span className="text-xs font-medium">{comments.length} comments</span>
               </button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px] h-[80vh] flex flex-col p-0 gap-0 rounded-3xl overflow-hidden">
@@ -165,7 +169,7 @@ export function MessageBubble({ message, isOwn }: { message: Message, isOwn: boo
               
               <ScrollArea className="flex-1 p-4">
                 <div className="space-y-4">
-                  {comments?.length === 0 ? (
+                  {comments.length === 0 ? (
                     <div className="py-20 text-center opacity-50">
                       <p>No comments yet. Be the first to reply!</p>
                     </div>
