@@ -49,17 +49,16 @@ export default function ChatPage() {
     );
   }, [firestore]);
 
-  // Fetch all registered community members
+  // Fetch all community members
   const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(
       collection(firestore, 'users'), 
-      orderBy('updatedAt', 'desc'), 
       limit(100)
     );
   }, [firestore]);
 
-  // Fetch friendships (used for Chat List and interactions)
+  // Fetch all friendships involving the current user
   const friendshipsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
