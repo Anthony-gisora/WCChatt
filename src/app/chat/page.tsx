@@ -59,7 +59,7 @@ export default function ChatPage() {
     );
   }, [firestore]);
 
-  // Fetch friendships
+  // Fetch friendships (used for Chat List)
   const friendshipsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
@@ -85,16 +85,25 @@ export default function ChatPage() {
   
   const messages = messagesData || [];
   const users = usersData || [];
+  const friendships = friendshipsData || [];
   const notifications = notificationsData || [];
 
   const chatListUsers = useMemo(() => {
-    if (!user || !users) return [];
-    // Show all users as requested, excluding self
-    const list = users.filter(u => u.id !== user.uid);
+    if (!user || !users || !friendships) return [];
+    
+    // Get UIDs of people we have a relationship with (friends or existing chat intentions)
+    const activeContactUids = new Set();
+    friendships.forEach(f => {
+      const otherUid = f.uids.find((id: string) => id !== user.uid);
+      if (otherUid) activeContactUids.add(otherUid);
+    });
+
+    const list = users.filter(u => activeContactUids.has(u.id));
+    
     if (!searchQuery) return list;
     const q = searchQuery.toLowerCase();
     return list.filter(u => u.displayName?.toLowerCase().includes(q));
-  }, [users, user, searchQuery]);
+  }, [users, user, searchQuery, friendships]);
 
   const filteredMessages = useMemo(() => {
     if (!searchQuery.trim()) return messages;
@@ -145,6 +154,22 @@ export default function ChatPage() {
     setDmText('');
   };
 
+  const handleStartChat = (targetUser: any) => {
+    if (!user || !firestore) return;
+    const friendshipId = [user.uid, targetUser.id].sort().join('_');
+    const friendshipRef = doc(firestore, 'friendships', friendshipId);
+    
+    // Ensure friendship/conversation doc exists so they appear in Chat List
+    setDocumentNonBlocking(friendshipRef, {
+      uids: [user.uid, targetUser.id],
+      status: 'accepted',
+      createdAt: serverTimestamp()
+    }, { merge: true });
+
+    setSelectedChatUser(targetUser);
+    setActiveView('direct-chat');
+  };
+
   const handleAcceptFriend = (notif: any) => {
     if (!user || !firestore) return;
     const friendshipId = [user.uid, notif.fromId].sort().join('_');
@@ -164,11 +189,10 @@ export default function ChatPage() {
     deleteDocumentNonBlocking(doc(firestore, 'users', user.uid, 'notifications', notif.id));
   };
 
-  const handleChatDirect = (userId: string) => {
+  const handleChatDirectFromFeed = (userId: string) => {
     const targetUser = users.find(u => u.id === userId);
     if (targetUser) {
-      setSelectedChatUser(targetUser);
-      setActiveView('direct-chat');
+      handleStartChat(targetUser);
     }
   };
 
@@ -233,13 +257,13 @@ export default function ChatPage() {
               <Button variant="ghost" size="icon" className="rounded-full cursor-pointer" onClick={() => setActiveView('chat-list')}>
                 <ArrowLeft className="h-5 w-5" />
               </Button>
-              <Avatar className="h-10 w-10 ring-2 ring-primary/10">
+              <Avatar className="h-10 w-10 ring-2 ring-primary/10 cursor-pointer">
                 <AvatarImage src={selectedChatUser.profilePictureUrl || `https://picsum.photos/seed/${selectedChatUser.id}/100/100`} />
                 <AvatarFallback>{selectedChatUser.displayName?.[0]}</AvatarFallback>
               </Avatar>
               <div>
                 <h2 className="text-sm font-bold tracking-tight text-foreground">{selectedChatUser.displayName}</h2>
-                <p className="text-[10px] text-primary font-bold uppercase tracking-widest">Active Chat</p>
+                <p className="text-[10px] text-primary font-bold uppercase tracking-widest">Direct Message</p>
               </div>
             </div>
           </header>
@@ -280,7 +304,7 @@ export default function ChatPage() {
                   <div>
                     <h1 className="text-xl font-extrabold font-headline text-primary tracking-tight">WCChatt</h1>
                     <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">
-                      {activeView === 'feed' ? 'Updates Feed' : 'Direct Messages'}
+                      {activeView === 'feed' ? 'Updates Feed' : 'My Conversations'}
                     </p>
                   </div>
                 </div>
@@ -301,7 +325,7 @@ export default function ChatPage() {
               </>
             ) : (
               <div className="flex-1 flex items-center gap-4">
-                <Input autoFocus placeholder="Search updates or members..." className="w-full h-11 bg-muted/50 border-none rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+                <Input autoFocus placeholder="Search updates or contacts..." className="w-full h-11 bg-muted/50 border-none rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
                 <Button variant="ghost" size="icon" className="cursor-pointer" onClick={() => { setIsSearching(false); setSearchQuery(''); }}>
                   <X className="h-5 w-5" />
                 </Button>
@@ -317,13 +341,13 @@ export default function ChatPage() {
                     <div className="flex items-center justify-between mb-5 px-2">
                       <h2 className="text-lg font-bold font-headline text-foreground">Community Members</h2>
                       <span className="bg-primary/10 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full">
-                        {users.length} Active
+                        {users.length} Registered
                       </span>
                     </div>
                     <ScrollArea className="w-full whitespace-nowrap">
                       <div className="flex gap-5 pb-4 px-2">
                         {users.map((u) => (
-                          <div key={u.id} className="flex flex-col items-center gap-2 group cursor-pointer" onClick={() => { if (u.id !== user.uid) { setSelectedChatUser(u); setActiveView('direct-chat'); } }}>
+                          <div key={u.id} className="flex flex-col items-center gap-2 group cursor-pointer" onClick={() => handleStartChat(u)}>
                             <Avatar className="h-14 w-14 ring-2 ring-primary/20 ring-offset-2 transition-all group-hover:scale-105 shadow-sm">
                               <AvatarImage src={u.profilePictureUrl || `https://picsum.photos/seed/${u.id}/100/100`} />
                               <AvatarFallback className="bg-primary/10 text-primary font-bold">{u.displayName?.[0]?.toUpperCase()}</AvatarFallback>
@@ -356,7 +380,7 @@ export default function ChatPage() {
                           key={msg.id} 
                           message={msg} 
                           isOwn={msg.senderId === user.uid} 
-                          onChatDirect={() => handleChatDirect(msg.senderId)}
+                          onChatDirect={() => handleChatDirectFromFeed(msg.senderId)}
                         />
                       ))
                     )}
@@ -370,7 +394,8 @@ export default function ChatPage() {
                   {chatListUsers.length === 0 ? (
                     <div className="py-32 text-center opacity-40">
                       <UserIcon className="h-12 w-12 mx-auto mb-4" />
-                      <p className="text-sm">No members found.</p>
+                      <p className="text-sm">No active chats or friends yet.</p>
+                      <Button variant="link" className="mt-2 text-primary cursor-pointer" onClick={() => setActiveView('feed')}>Browse community to start chatting</Button>
                     </div>
                   ) : (
                     chatListUsers.map((u) => (
@@ -407,7 +432,7 @@ export default function ChatPage() {
               <Bell className="h-7 w-7" />
               {notifications.length > 0 && <span className="absolute top-1 right-1 h-2 w-2 bg-destructive rounded-full" />}
             </Button>
-            <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 overflow-hidden ring-2 ring-primary/20 cursor-pointer hover:ring-primary transition-all">
+            <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 overflow-hidden ring-2 ring-primary/20 cursor-pointer hover:ring-primary transition-all" onClick={() => setActiveView('notifications')}>
               <Avatar className="h-full w-full">
                 <AvatarImage src={user.photoURL || `https://picsum.photos/seed/${user.uid}/100/100`} />
                 <AvatarFallback>{user.displayName?.[0]}</AvatarFallback>

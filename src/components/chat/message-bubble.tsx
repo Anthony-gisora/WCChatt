@@ -195,7 +195,7 @@ export function MessageBubble({ message, isOwn, onChatDirect }: { message: Messa
       <div className="px-4 pb-2">
         {message.text && <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap mb-4">{message.text}</p>}
         {message.imageUrl && (
-          <div className="relative rounded-2xl overflow-hidden mb-4 aspect-video bg-muted group cursor-pointer">
+          <div className="relative rounded-2xl overflow-hidden mb-4 aspect-video bg-muted group cursor-pointer" onClick={() => toast({ title: "Image Zoom", description: "Zooming coming soon!" })}>
             <Image src={message.imageUrl} alt="Update" fill className="object-cover transition-transform duration-500 group-hover:scale-105" unoptimized />
           </div>
         )}
