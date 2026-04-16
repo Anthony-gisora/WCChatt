@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef } from 'react';
@@ -16,7 +17,6 @@ export default function ChatPage() {
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   const messagesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -29,7 +29,7 @@ export default function ChatPage() {
 
   const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, 'users'), limit(10));
+    return query(collection(firestore, 'users'), limit(20));
   }, [firestore]);
 
   const { data: messagesData } = useCollection(messagesQuery);
@@ -64,48 +64,46 @@ export default function ChatPage() {
       </header>
 
       <main className="flex-1 max-w-2xl w-full mx-auto px-4">
-        {/* Comm Members (Moments style) */}
+        {/* Community Members */}
         <section className="py-4">
-          <h2 className="text-lg font-bold mb-4">Comm Members</h2>
+          <h2 className="text-lg font-bold mb-4">Community Members</h2>
           <ScrollArea className="w-full whitespace-nowrap">
             <div className="flex gap-4 pb-4">
               <div className="flex flex-col items-center gap-2">
                 <div className="h-16 w-16 rounded-full border-2 border-primary/20 flex items-center justify-center bg-primary/5 cursor-pointer hover:bg-primary/10 transition-colors">
                   <Plus className="h-6 w-6 text-primary" />
                 </div>
-                <span className="text-xs text-muted-foreground">Add</span>
+                <span className="text-xs text-muted-foreground">Invite</span>
               </div>
               
               {usersData?.map((u) => (
                 <div key={u.id} className="flex flex-col items-center gap-2">
                   <div className="p-0.5 rounded-full border-2 border-primary ring-2 ring-background">
                     <Avatar className="h-14 w-14 border-2 border-background">
-                      <AvatarImage src={`https://picsum.photos/seed/${u.id}/100/100`} />
+                      <AvatarImage src={u.profilePictureUrl || `https://picsum.photos/seed/${u.id}/100/100`} />
                       <AvatarFallback>{u.displayName?.[0] || 'U'}</AvatarFallback>
                     </Avatar>
                   </div>
-                  <span className="text-xs font-medium truncate w-16 text-center">{u.displayName?.split(' ')[0] || 'Member'}</span>
+                  <span className="text-xs font-medium truncate w-16 text-center">
+                    {u.id === user.uid ? 'You' : (u.displayName?.split(' ')[0] || 'Member')}
+                  </span>
                 </div>
               ))}
               
-              {/* Fallback members for UI demo if collection is empty */}
-              {(!usersData || usersData.length === 0) && [1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="flex flex-col items-center gap-2">
-                  <div className="p-0.5 rounded-full border-2 border-primary ring-2 ring-background">
-                    <Avatar className="h-14 w-14 border-2 border-background">
-                      <AvatarImage src={`https://picsum.photos/seed/member-${i}/100/100`} />
-                      <AvatarFallback>M</AvatarFallback>
-                    </Avatar>
-                  </div>
-                  <span className="text-xs font-medium truncate w-16 text-center">Member {i}</span>
+              {(!usersData || usersData.length === 0) && (
+                <div className="flex flex-col items-center gap-2 opacity-40">
+                  <Avatar className="h-14 w-14 grayscale">
+                    <AvatarFallback>?</AvatarFallback>
+                  </Avatar>
+                  <span className="text-xs font-medium">No others yet</span>
                 </div>
-              ))}
+              )}
             </div>
             <ScrollBar orientation="horizontal" className="hidden" />
           </ScrollArea>
         </section>
 
-        {/* Updates (Latest blogs style) */}
+        {/* Updates */}
         <section className="mt-4">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold">Updates</h2>

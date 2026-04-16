@@ -3,7 +3,8 @@
 
 import { useState } from 'react';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { doc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +18,7 @@ export function AuthForm({ isLogin }: { isLogin: boolean }) {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   const auth = useAuth();
+  const firestore = useFirestore();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,7 +30,20 @@ export function AuthForm({ isLogin }: { isLogin: boolean }) {
         toast({ title: "Logged in successfully", description: "Welcome back to WCChatt!" });
       } else {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        await updateProfile(userCredential.user, { displayName });
+        const user = userCredential.user;
+        
+        await updateProfile(user, { displayName });
+        
+        // Create the user profile in Firestore
+        const userRef = doc(firestore, 'users', user.uid);
+        setDocumentNonBlocking(userRef, {
+          id: user.uid,
+          displayName,
+          email,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
+
         toast({ title: "Account created", description: "You can now start chatting." });
       }
     } catch (error: any) {
