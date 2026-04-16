@@ -116,7 +116,6 @@ export function MessageBubble({ message, isOwn, isFriend, onChatDirect }: { mess
   const handleSendSpecial = () => {
     if (!user || !firestore || !specialMsgText.trim() || isOwn) return;
     
-    // Create special request sub-doc
     const requestRef = collection(firestore, 'messages', message.id, 'specialRequests');
     addDoc(requestRef, {
       senderId: user.uid,
@@ -125,7 +124,6 @@ export function MessageBubble({ message, isOwn, isFriend, onChatDirect }: { mess
       status: 'pending',
       createdAt: serverTimestamp()
     }).then((docRef) => {
-      // Create notification for post owner
       const notifRef = collection(firestore, 'users', message.senderId, 'notifications');
       addDocumentNonBlocking(notifRef, {
         type: 'special_message',
@@ -144,140 +142,155 @@ export function MessageBubble({ message, isOwn, isFriend, onChatDirect }: { mess
   };
 
   return (
-    <div className="bg-card rounded-3xl shadow-sm border border-border/40 overflow-hidden transition-all hover:shadow-md">
-      <div className="p-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Avatar className="h-10 w-10 ring-1 ring-primary/10 cursor-pointer transition-transform hover:scale-105" onClick={onChatDirect}>
-            <AvatarImage src={`https://picsum.photos/seed/${message.senderId}/100/100`} />
-            <AvatarFallback>{message.senderName?.[0] || 'U'}</AvatarFallback>
+    <div className="bg-card rounded-[2.5rem] shadow-sm border border-border/40 overflow-hidden transition-all hover:shadow-2xl hover:border-primary/20 animate-in fade-in zoom-in-95 duration-500">
+      <div className="p-5 md:p-6 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Avatar className="h-12 w-12 ring-2 ring-primary/10 cursor-pointer transition-transform hover:scale-110 active:scale-90" onClick={onChatDirect}>
+            <AvatarImage src={`https://picsum.photos/seed/${message.senderId}/120/120`} />
+            <AvatarFallback className="font-black text-lg">{message.senderName?.[0] || 'U'}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold leading-none cursor-pointer hover:text-primary transition-colors" onClick={onChatDirect}>{message.senderName}</span>
-              {isOwn && <span className="bg-primary/10 text-primary text-[9px] px-1.5 py-0.5 rounded-full font-bold">YOU</span>}
-              {hasSpecial && <Star className="h-3 w-3 text-accent fill-accent animate-pulse" />}
+              <span className="text-base font-black leading-none cursor-pointer hover:text-primary transition-colors" onClick={onChatDirect}>{message.senderName}</span>
+              {isOwn && <span className="bg-primary/10 text-primary text-[10px] px-2 py-0.5 rounded-full font-black uppercase tracking-wider">YOU</span>}
+              {hasSpecial && <Star className="h-4 w-4 text-accent fill-accent animate-pulse" />}
             </div>
-            <span className="text-[10px] text-muted-foreground mt-1">{format(date, 'd MMM, h:mm a')}</span>
+            <span className="text-[11px] text-muted-foreground font-medium uppercase tracking-widest mt-1.5">{format(date, 'd MMM, h:mm a')}</span>
           </div>
         </div>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground rounded-full cursor-pointer">
-              <MoreHorizontal className="h-4 w-4" />
+            <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground rounded-full cursor-pointer hover:bg-muted transition-colors">
+              <MoreHorizontal className="h-5 w-5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="rounded-2xl p-2 w-48 shadow-xl">
+          <DropdownMenuContent align="end" className="rounded-[1.5rem] p-3 w-56 shadow-2xl border-border/40">
             {!isOwn && (
               <>
-                <DropdownMenuItem className="rounded-xl py-3 cursor-pointer gap-3" onClick={onChatDirect}>
-                  <MessageSquare className="h-4 w-4 text-primary" />
-                  <span className="font-semibold text-xs">Chat Directly</span>
+                <DropdownMenuItem className="rounded-xl py-4 cursor-pointer gap-4 focus:bg-primary focus:text-primary-foreground group" onClick={onChatDirect}>
+                  <MessageSquare className="h-5 w-5 text-primary group-focus:text-white" />
+                  <span className="font-bold text-sm">Direct Message</span>
                 </DropdownMenuItem>
                 {!isFriend && (
-                  <DropdownMenuItem className="rounded-xl py-3 cursor-pointer gap-3" onClick={handleAddFriend}>
-                    <UserPlus className="h-4 w-4 text-primary" />
-                    <span className="font-semibold text-xs">Add as Friend</span>
+                  <DropdownMenuItem className="rounded-xl py-4 cursor-pointer gap-4 focus:bg-primary focus:text-primary-foreground group" onClick={handleAddFriend}>
+                    <UserPlus className="h-5 w-5 text-primary group-focus:text-white" />
+                    <span className="font-bold text-sm">Follow Member</span>
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem className="rounded-xl py-3 cursor-pointer gap-3" onClick={() => setIsSpecialOpen(true)}>
-                  <Star className="h-4 w-4 text-accent" />
-                  <span className="font-semibold text-xs">Special Message</span>
+                <DropdownMenuItem className="rounded-xl py-4 cursor-pointer gap-4 focus:bg-accent focus:text-accent-foreground group" onClick={() => setIsSpecialOpen(true)}>
+                  <Star className="h-5 w-5 text-accent group-focus:text-accent-foreground" />
+                  <span className="font-bold text-sm">Send Special</span>
                 </DropdownMenuItem>
               </>
             )}
-            <DropdownMenuItem className="rounded-xl py-3 cursor-pointer gap-3" onClick={() => toast({ title: "Feature coming soon", description: "Sharing is not yet available." })}>
-              <Share2 className="h-4 w-4 text-muted-foreground" />
-              <span className="font-semibold text-xs">Share Post</span>
+            <DropdownMenuItem className="rounded-xl py-4 cursor-pointer gap-4 focus:bg-primary focus:text-primary-foreground group" onClick={() => toast({ title: "Feature coming soon", description: "Sharing is not yet available." })}>
+              <Share2 className="h-5 w-5 text-muted-foreground group-focus:text-white" />
+              <span className="font-bold text-sm">Share Update</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
-      <div className="px-4 pb-2">
-        {message.text && <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap mb-4">{message.text}</p>}
+      <div className="px-5 md:px-8 pb-4">
+        {message.text && <p className="text-base md:text-lg leading-relaxed text-foreground/90 whitespace-pre-wrap mb-6 font-medium">{message.text}</p>}
         {message.imageUrl && (
-          <div className="relative rounded-2xl overflow-hidden mb-4 aspect-video bg-muted group cursor-pointer" onClick={() => toast({ title: "Image Zoom", description: "Zooming coming soon!" })}>
-            <Image src={message.imageUrl} alt="Update" fill className="object-cover transition-transform duration-500 group-hover:scale-105" unoptimized />
+          <div className="relative rounded-[2rem] overflow-hidden mb-6 aspect-video bg-muted group cursor-pointer" onClick={() => toast({ title: "Image Gallery", description: "Zooming coming soon!" })}>
+            <Image src={message.imageUrl} alt="Update Image" fill className="object-cover transition-transform duration-700 group-hover:scale-105" unoptimized />
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
           </div>
         )}
       </div>
 
-      <div className="px-4 py-3 flex items-center justify-between border-t border-border/30 bg-muted/5">
-        <div className="flex items-center gap-5">
-          <button onClick={handleLike} className={cn("flex items-center gap-2 transition-all active:scale-90 cursor-pointer", isLiked ? "text-primary" : "text-muted-foreground hover:text-primary")}>
-            <Heart className={cn("h-4 w-4", isLiked && "fill-current scale-110")} />
-            <span className="text-xs font-semibold">{likes.length}</span>
+      <div className="px-5 md:px-8 py-4 md:py-6 flex items-center justify-between border-t border-border/20 bg-muted/5">
+        <div className="flex items-center gap-6 md:gap-8">
+          <button onClick={handleLike} className={cn("flex items-center gap-2.5 transition-all active:scale-75 cursor-pointer group", isLiked ? "text-primary" : "text-muted-foreground hover:text-primary")}>
+            <Heart className={cn("h-5 w-5 transition-transform group-hover:scale-125", isLiked && "fill-current")} />
+            <span className="text-sm font-black">{likes.length}</span>
           </button>
           
           <Dialog open={isCommentsOpen} onOpenChange={setIsCommentsOpen}>
             <DialogTrigger asChild>
-              <button className="flex items-center gap-2 text-muted-foreground hover:text-primary group cursor-pointer">
-                <MessageCircle className="h-4 w-4 group-hover:scale-110 transition-transform" />
-                <span className="text-xs font-semibold">{comments.length}</span>
+              <button className="flex items-center gap-2.5 text-muted-foreground hover:text-primary group cursor-pointer transition-all active:scale-75">
+                <MessageCircle className="h-5 w-5 transition-transform group-hover:scale-125" />
+                <span className="text-sm font-black">{comments.length}</span>
               </button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px] h-[70vh] flex flex-col p-0 rounded-[2.5rem]">
-              <DialogHeader className="p-6 border-b"><DialogTitle className="text-center font-headline">Comments</DialogTitle></DialogHeader>
-              <ScrollArea className="flex-1 p-6">
-                <div className="space-y-6">
+            <DialogContent className="sm:max-w-[500px] h-[75vh] flex flex-col p-0 rounded-[3rem] border-none shadow-2xl">
+              <DialogHeader className="p-8 border-b bg-muted/20"><DialogTitle className="text-2xl font-black font-headline text-center">Responses</DialogTitle></DialogHeader>
+              <ScrollArea className="flex-1 p-8">
+                <div className="space-y-8">
                   {comments.length === 0 ? (
-                    <p className="text-center text-muted-foreground py-10">No comments yet.</p>
+                    <div className="text-center py-20 opacity-30">
+                      <MessageCircle className="h-16 w-16 mx-auto mb-4" />
+                      <p className="font-bold">Be the first to respond.</p>
+                    </div>
                   ) : (
                     comments.map((comment) => (
-                      <div key={comment.id} className="flex gap-4">
-                        <Avatar className="h-8 w-8"><AvatarImage src={`https://picsum.photos/seed/${comment.senderId}/80/80`} /><AvatarFallback>{comment.senderName?.[0]}</AvatarFallback></Avatar>
-                        <div className="flex-1"><div className="bg-muted/40 p-3 rounded-2xl"><p className="text-xs font-bold mb-1 text-primary">{comment.senderName}</p><p className="text-sm">{comment.text}</p></div></div>
+                      <div key={comment.id} className="flex gap-4 animate-in slide-in-from-bottom-2">
+                        <Avatar className="h-10 w-10 shrink-0"><AvatarImage src={`https://picsum.photos/seed/${comment.senderId}/80/80`} /><AvatarFallback>{comment.senderName?.[0]}</AvatarFallback></Avatar>
+                        <div className="flex-1">
+                          <div className="bg-muted/40 p-4 rounded-3xl rounded-tl-none">
+                            <p className="text-xs font-black mb-1 text-primary uppercase tracking-widest">{comment.senderName}</p>
+                            <p className="text-sm font-medium leading-relaxed">{comment.text}</p>
+                          </div>
+                        </div>
                       </div>
                     ))
                   )}
                 </div>
               </ScrollArea>
-              <div className="p-6 border-t flex gap-3"><Input placeholder="Comment..." value={commentText} onChange={(e) => setCommentText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handlePostComment()} className="rounded-full" /><Button size="icon" className="rounded-full cursor-pointer" onClick={handlePostComment} disabled={!commentText.trim()}><Send className="h-4 w-4" /></Button></div>
+              <div className="p-8 border-t flex gap-3 bg-background">
+                <Input placeholder="Type a response..." value={commentText} onChange={(e) => setCommentText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handlePostComment()} className="rounded-full h-14 px-6 border-none bg-muted/50" />
+                <Button size="icon" className="rounded-full h-14 w-14 shrink-0 shadow-lg cursor-pointer active:scale-90" onClick={handlePostComment} disabled={!commentText.trim()}><Send className="h-5 w-5" /></Button>
+              </div>
             </DialogContent>
           </Dialog>
 
           {hasSpecial && (
             <button 
               onClick={() => setIsSpecialListOpen(true)}
-              className="flex items-center gap-1.5 text-accent animate-pulse cursor-pointer hover:opacity-80 transition-opacity"
+              className="flex items-center gap-2 text-accent animate-pulse cursor-pointer hover:opacity-80 transition-all active:scale-90"
             >
-              <Star className="h-4 w-4 fill-current" />
-              <span className="text-[10px] font-black uppercase tracking-widest">{specialMessages.length} Special</span>
+              <Star className="h-5 w-5 fill-current" />
+              <span className="text-[11px] font-black uppercase tracking-[0.2em]">{specialMessages.length} SPECIALS</span>
             </button>
           )}
         </div>
       </div>
 
       <Dialog open={isSpecialOpen} onOpenChange={setIsSpecialOpen}>
-        <DialogContent className="rounded-3xl max-w-sm">
+        <DialogContent className="rounded-[2.5rem] max-w-sm p-8 border-none shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Star className="h-5 w-5 text-accent" /> Special Message</DialogTitle>
+            <DialogTitle className="flex items-center gap-3 text-2xl font-black"><Star className="h-7 w-7 text-accent" /> Special Note</DialogTitle>
           </DialogHeader>
-          <div className="py-4">
-            <Textarea placeholder="Write a special message to the creator..." value={specialMsgText} onChange={(e) => setSpecialMsgText(e.target.value)} className="min-h-[100px] rounded-2xl" />
-            <p className="text-[10px] text-muted-foreground mt-3 bg-muted/50 p-3 rounded-xl">This message will only be visible on the post once the creator accepts it.</p>
+          <div className="py-6 space-y-4">
+            <Textarea placeholder="Share something special with the creator..." value={specialMsgText} onChange={(e) => setSpecialMsgText(e.target.value)} className="min-h-[140px] rounded-[1.5rem] border-muted bg-muted/30 p-5 focus-visible:ring-accent/20" />
+            <div className="bg-accent/5 p-4 rounded-2xl border border-accent/10 flex items-start gap-3">
+              <Star className="h-4 w-4 text-accent shrink-0 mt-1" />
+              <p className="text-[11px] text-accent font-bold uppercase tracking-wider leading-relaxed">Accepted special notes are highlighted publicly on the post.</p>
+            </div>
           </div>
           <DialogFooter>
-            <Button className="w-full rounded-2xl bg-accent text-accent-foreground font-bold h-12 cursor-pointer shadow-lg shadow-accent/20" onClick={handleSendSpecial} disabled={!specialMsgText.trim()}>Send Request</Button>
+            <Button className="w-full rounded-2xl bg-accent text-accent-foreground font-black h-14 text-base cursor-pointer shadow-xl shadow-accent/30 active:scale-95 transition-transform" onClick={handleSendSpecial} disabled={!specialMsgText.trim()}>SEND REQUEST</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isSpecialListOpen} onOpenChange={setIsSpecialListOpen}>
-        <DialogContent className="rounded-3xl max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Star className="h-5 w-5 text-accent" /> Special Highlights</DialogTitle>
+        <DialogContent className="rounded-[3rem] max-w-md p-0 border-none shadow-2xl overflow-hidden">
+          <DialogHeader className="p-8 bg-accent/10 border-b border-accent/20">
+            <DialogTitle className="flex items-center gap-3 text-2xl font-black text-accent"><Star className="h-8 w-8 fill-accent" /> Special Highlights</DialogTitle>
           </DialogHeader>
-          <ScrollArea className="max-h-[60vh] py-4">
-            <div className="space-y-4">
+          <ScrollArea className="max-h-[60vh] p-8">
+            <div className="space-y-6">
               {specialMessages.map((sm) => (
-                <div key={sm.id} className="bg-accent/5 border-l-4 border-accent p-4 rounded-r-2xl animate-in slide-in-from-left-2 fade-in duration-500">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Avatar className="h-6 w-6"><AvatarImage src={`https://picsum.photos/seed/${sm.senderId}/80/80`} /><AvatarFallback>{sm.senderName?.[0]}</AvatarFallback></Avatar>
-                    <span className="text-[10px] font-bold text-accent uppercase tracking-wider">{sm.senderName}</span>
+                <div key={sm.id} className="bg-accent/5 border-l-4 border-accent p-6 rounded-r-3xl animate-in slide-in-from-left-4 duration-500 shadow-sm">
+                  <div className="flex items-center gap-3 mb-3">
+                    <Avatar className="h-8 w-8 ring-2 ring-accent/20"><AvatarImage src={`https://picsum.photos/seed/${sm.senderId}/80/80`} /><AvatarFallback>{sm.senderName?.[0]}</AvatarFallback></Avatar>
+                    <span className="text-[11px] font-black text-accent uppercase tracking-widest">{sm.senderName}</span>
                   </div>
-                  <p className="text-sm italic text-foreground/80 leading-snug">"{sm.text}"</p>
+                  <p className="text-base font-bold italic text-foreground/90 leading-relaxed">"{sm.text}"</p>
                 </div>
               ))}
             </div>
