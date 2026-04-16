@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useRef } from 'react';
-import { useFirebase, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, addDoc, serverTimestamp, doc, getDoc, setDoc, updateDoc, increment } from 'firebase/firestore';
+import { useFirebase, useUser, errorEmitter, FirestorePermissionError, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { collection, addDoc, serverTimestamp, doc, getDoc, increment } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,13 +32,8 @@ export function MessageInput() {
       const docSnap = await getDoc(userLimitRef);
       if (!docSnap.exists()) {
         const data = { count: 1, date: todayStr };
-        setDoc(userLimitRef, data).catch(async () => {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: userLimitRef.path,
-            operation: 'create',
-            requestResourceData: data,
-          }));
-        });
+        // Use non-blocking helper for setDoc
+        setDocumentNonBlocking(userLimitRef, data, { merge: true });
         return true;
       } else {
         const data = docSnap.data();
@@ -51,16 +46,12 @@ export function MessageInput() {
           return false;
         }
         const updateData = { count: increment(1) };
-        updateDoc(userLimitRef, updateData).catch(async () => {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: userLimitRef.path,
-            operation: 'update',
-            requestResourceData: updateData,
-          }));
-        });
+        // Use non-blocking helper for updateDoc
+        updateDocumentNonBlocking(userLimitRef, updateData);
         return true;
       }
     } catch (e: any) {
+      // Re-emit rich error for debugging
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: userLimitRef.path,
         operation: 'get',
@@ -97,6 +88,7 @@ export function MessageInput() {
         timestamp: serverTimestamp()
       };
 
+      // Initiate non-blocking message creation
       addDoc(collection(firestore, 'messages'), messageData).catch(async () => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: 'messages',
@@ -108,8 +100,6 @@ export function MessageInput() {
       setText('');
       setSelectedImage(null);
     } catch (error: any) {
-      // General errors (like storage) are still toasted, but Firestore errors
-      // are now emitted to the central listener.
       toast({
         variant: "destructive",
         title: "Upload failed",

@@ -53,10 +53,11 @@ service cloud.firestore {
     /**
      * @description Rules for tracking daily image uploads.
      * @path /userDailyLimits/{limitId}
+     * We use a regex match to ensure the limitId starts with the user's UID.
      */
     match /userDailyLimits/{limitId} {
-      allow get: if isSignedIn() && limitId.startsWith(request.auth.uid);
-      allow create, update: if isSignedIn() && limitId.startsWith(request.auth.uid);
+      allow get: if isSignedIn() && limitId.matches("^" + request.auth.uid + ".*");
+      allow create, update: if isSignedIn() && limitId.matches("^" + request.auth.uid + ".*");
     }
     
   }
