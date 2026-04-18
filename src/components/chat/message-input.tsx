@@ -7,7 +7,7 @@ import { collection, addDoc, serverTimestamp, doc, getDoc, increment } from 'fir
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Image as ImageIcon, Send, Loader2, X, Plus } from 'lucide-react';
+import { Image as ImageIcon, Loader2, X, Plus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import {
@@ -36,7 +36,6 @@ export function MessageInput() {
   const checkAndIncrementDailyLimit = async () => {
     if (!user || !firestore) return false;
     const todayStr = format(new Date(), 'yyyy-MM-dd');
-    // New path: users/{userId}/dailyLimits/{date}
     const userLimitRef = doc(firestore, 'users', user.uid, 'dailyLimits', todayStr);
     
     try {
@@ -47,7 +46,7 @@ export function MessageInput() {
         return true;
       } else {
         const data = docSnap.data();
-        if (data.count >= MAX_IMAGES_PER_DAY) {
+        if (data?.count >= MAX_IMAGES_PER_DAY) {
           toast({
             variant: "destructive",
             title: "Daily limit reached",
@@ -55,8 +54,7 @@ export function MessageInput() {
           });
           return false;
         }
-        const updateData = { count: increment(1) };
-        updateDocumentNonBlocking(userLimitRef, updateData);
+        updateDocumentNonBlocking(userLimitRef, { count: increment(1) });
         return true;
       }
     } catch (e: any) {
@@ -81,7 +79,6 @@ export function MessageInput() {
           setUploading(false);
           return;
         }
-
         const imageRef = ref(storage, `images/${user.uid}/${Date.now()}_${selectedImage.name}`);
         const snapshot = await uploadBytes(imageRef, selectedImage);
         imageUrl = await getDownloadURL(snapshot.ref);
@@ -107,11 +104,7 @@ export function MessageInput() {
       setSelectedImage(null);
       setOpen(false);
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Update failed",
-        description: error.message
-      });
+      toast({ variant: "destructive", title: "Update failed", description: error.message });
     } finally {
       setUploading(false);
     }
@@ -125,75 +118,27 @@ export function MessageInput() {
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px] rounded-3xl">
-        <DialogHeader>
-          <DialogTitle>Share an Update</DialogTitle>
-        </DialogHeader>
-        
+        <DialogHeader><DialogTitle>Share an Update</DialogTitle></DialogHeader>
         <div className="space-y-4 py-4">
-          <Textarea 
-            placeholder="What's happening?" 
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            className="min-h-[120px] resize-none rounded-2xl border-muted bg-muted/30 focus-visible:ring-primary/20"
-          />
-          
-          <input 
-            type="file" 
-            hidden 
-            ref={fileInputRef} 
-            accept="image/*"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) {
-                if (file.type.startsWith('image/')) {
-                  setSelectedImage(file);
-                } else {
-                  toast({ variant: "destructive", title: "Invalid file", description: "Only image files are allowed." });
-                }
-              }
-            }}
-          />
-
+          <Textarea placeholder="What's happening?" value={text} onChange={(e) => setText(e.target.value)} className="min-h-[120px] rounded-2xl bg-muted/30" />
+          <input type="file" hidden ref={fileInputRef} accept="image/*" onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) setSelectedImage(file);
+          }} />
           {selectedImage ? (
             <div className="relative rounded-2xl overflow-hidden aspect-video border bg-muted">
-              <img 
-                src={URL.createObjectURL(selectedImage)} 
-                alt="Preview" 
-                className="h-full w-full object-cover" 
-              />
-              <Button 
-                variant="destructive" 
-                size="icon" 
-                className="absolute top-2 right-2 h-8 w-8 rounded-full cursor-pointer"
-                onClick={() => setSelectedImage(null)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
+              <img src={URL.createObjectURL(selectedImage)} alt="Preview" className="h-full w-full object-cover" />
+              <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-8 w-8 rounded-full cursor-pointer" onClick={() => setSelectedImage(null)}><X className="h-4 w-4" /></Button>
             </div>
           ) : (
-            <Button 
-              type="button" 
-              variant="outline" 
-              className="w-full h-32 border-dashed rounded-2xl flex flex-col items-center justify-center gap-2 text-muted-foreground hover:text-primary hover:border-primary/50 transition-all cursor-pointer"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <ImageIcon className="h-8 w-8" />
-              <span>Add a photo</span>
+            <Button variant="outline" className="w-full h-32 border-dashed rounded-2xl flex flex-col items-center justify-center gap-2 cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+              <ImageIcon className="h-8 w-8" /><span>Add a photo</span>
             </Button>
           )}
         </div>
-
         <DialogFooter>
-          <Button 
-            className="w-full h-12 rounded-2xl font-bold cursor-pointer"
-            disabled={uploading || (!text.trim() && !selectedImage)}
-            onClick={handleSend}
-          >
-            {uploading ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
-            ) : (
-              "Post Update"
-            )}
+          <Button className="w-full h-12 rounded-2xl font-bold cursor-pointer" disabled={uploading || (!text.trim() && !selectedImage)} onClick={handleSend}>
+            {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Post Update"}
           </Button>
         </DialogFooter>
       </DialogContent>
