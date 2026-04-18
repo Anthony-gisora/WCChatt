@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -70,7 +69,6 @@ export default function ChatPage() {
   const friendships = friendshipsData || [];
   const notifications = notificationsData || [];
 
-  // Track any connection (pending or accepted) to hide "Add Friend" button
   const allConnectionUids = useMemo(() => {
     if (!user) return new Set<string>();
     const ids = new Set<string>();
@@ -81,7 +79,6 @@ export default function ChatPage() {
     return ids;
   }, [friendships, user]);
 
-  // Track only accepted friendships for the Chat List
   const mutualFriendUids = useMemo(() => {
     if (!user) return new Set<string>();
     const ids = new Set<string>();
@@ -96,7 +93,6 @@ export default function ChatPage() {
 
   const chatListUsers = useMemo(() => {
     if (!user || !users) return [];
-    // Display all community members if searching, otherwise only mutual friends
     const list = users.filter(u => u.id !== user.uid && mutualFriendUids.has(u.id));
     if (!searchQuery) return list;
     const q = searchQuery.toLowerCase();
