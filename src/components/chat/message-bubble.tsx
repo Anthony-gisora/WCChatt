@@ -14,7 +14,9 @@ import {
   useMemoFirebase,
   setDocumentNonBlocking,
   deleteDocumentNonBlocking,
-  addDocumentNonBlocking
+  addDocumentNonBlocking,
+  errorEmitter,
+  FirestorePermissionError
 } from '@/firebase';
 import { collection, doc, serverTimestamp, query, orderBy, where, addDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
@@ -104,7 +106,6 @@ export function MessageBubble({ message, isOwn, isFriend, onChatDirect }: { mess
   const handleAddFriend = () => {
     if (!user || !firestore || isOwn || isFriend) return;
     
-    // Create a pending friendship document
     const friendshipId = [user.uid, message.senderId].sort().join('_');
     const friendshipRef = doc(firestore, 'friendships', friendshipId);
     
@@ -115,7 +116,6 @@ export function MessageBubble({ message, isOwn, isFriend, onChatDirect }: { mess
       initiatedBy: user.uid
     }, { merge: true });
 
-    // Send notification
     const notifRef = collection(firestore, 'users', message.senderId, 'notifications');
     addDocumentNonBlocking(notifRef, {
       type: 'friend_request',
@@ -148,6 +148,11 @@ export function MessageBubble({ message, isOwn, isFriend, onChatDirect }: { mess
         text: specialMsgText.trim(),
         createdAt: serverTimestamp()
       });
+    }).catch(async (err) => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: `messages/${message.id}/specialRequests`,
+        operation: 'create',
+      }));
     });
 
     setIsSpecialOpen(false);

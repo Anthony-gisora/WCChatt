@@ -128,9 +128,9 @@
       "schema": { "$ref": "#/backend/entities/SpecialRequest" },
       "description": "Special message requests for posts."
     },
-    "/userDailyLimits/{limitId}": {
+    "/users/{userId}/dailyLimits/{date}": {
       "schema": { "$ref": "#/backend/entities/UserDailyLimit" },
-      "description": "Tracks daily upload limits."
+      "description": "Tracks daily upload limits per user."
     },
     "/chats/{chatId}/messages/{messageId}": {
       "schema": { "$ref": "#/backend/entities/Message" },

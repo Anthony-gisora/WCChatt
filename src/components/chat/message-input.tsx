@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef } from 'react';
@@ -35,8 +36,8 @@ export function MessageInput() {
   const checkAndIncrementDailyLimit = async () => {
     if (!user || !firestore) return false;
     const todayStr = format(new Date(), 'yyyy-MM-dd');
-    const limitId = `${user.uid}_${todayStr}`;
-    const userLimitRef = doc(firestore, 'userDailyLimits', limitId);
+    // New path: users/{userId}/dailyLimits/{date}
+    const userLimitRef = doc(firestore, 'users', user.uid, 'dailyLimits', todayStr);
     
     try {
       const docSnap = await getDoc(userLimitRef);
@@ -119,7 +120,7 @@ export function MessageInput() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="h-14 w-14 rounded-full shadow-lg shadow-primary/30 flex items-center justify-center p-0">
+        <Button className="h-14 w-14 rounded-full shadow-lg shadow-primary/30 flex items-center justify-center p-0 cursor-pointer">
           <Plus className="h-8 w-8" />
         </Button>
       </DialogTrigger>
@@ -163,7 +164,7 @@ export function MessageInput() {
               <Button 
                 variant="destructive" 
                 size="icon" 
-                className="absolute top-2 right-2 h-8 w-8 rounded-full"
+                className="absolute top-2 right-2 h-8 w-8 rounded-full cursor-pointer"
                 onClick={() => setSelectedImage(null)}
               >
                 <X className="h-4 w-4" />
@@ -173,7 +174,7 @@ export function MessageInput() {
             <Button 
               type="button" 
               variant="outline" 
-              className="w-full h-32 border-dashed rounded-2xl flex flex-col items-center justify-center gap-2 text-muted-foreground hover:text-primary hover:border-primary/50 transition-all"
+              className="w-full h-32 border-dashed rounded-2xl flex flex-col items-center justify-center gap-2 text-muted-foreground hover:text-primary hover:border-primary/50 transition-all cursor-pointer"
               onClick={() => fileInputRef.current?.click()}
             >
               <ImageIcon className="h-8 w-8" />
@@ -184,7 +185,7 @@ export function MessageInput() {
 
         <DialogFooter>
           <Button 
-            className="w-full h-12 rounded-2xl font-bold"
+            className="w-full h-12 rounded-2xl font-bold cursor-pointer"
             disabled={uploading || (!text.trim() && !selectedImage)}
             onClick={handleSend}
           >
