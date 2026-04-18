@@ -17,7 +17,7 @@ import {
 } from '@/firebase';
 import { collection, query, orderBy, limit, doc, serverTimestamp, addDoc, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { LogOut, MessageSquare, Bell, Search, Home, User as UserIcon, Filter, X, ArrowLeft, Send } from 'lucide-react';
+import { LogOut, MessageSquare, Bell, Search, Home, User as UserIcon, X, ArrowLeft, Send } from 'lucide-react';
 import { MessageBubble } from '@/components/chat/message-bubble';
 import { MessageInput } from '@/components/chat/message-input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -70,7 +70,19 @@ export default function ChatPage() {
   const friendships = friendshipsData || [];
   const notifications = notificationsData || [];
 
-  const anyFriendshipUids = useMemo(() => {
+  // Track any connection (pending or accepted) to hide "Add Friend" button
+  const allConnectionUids = useMemo(() => {
+    if (!user) return new Set<string>();
+    const ids = new Set<string>();
+    friendships.forEach(f => {
+      const otherId = f.uids.find((id: string) => id !== user.uid);
+      if (otherId) ids.add(otherId);
+    });
+    return ids;
+  }, [friendships, user]);
+
+  // Track only accepted friendships for the Chat List
+  const mutualFriendUids = useMemo(() => {
     if (!user) return new Set<string>();
     const ids = new Set<string>();
     friendships.forEach(f => {
@@ -82,23 +94,14 @@ export default function ChatPage() {
     return ids;
   }, [friendships, user]);
 
-  const allConnectionUids = useMemo(() => {
-    if (!user) return new Set<string>();
-    const ids = new Set<string>();
-    friendships.forEach(f => {
-      const otherId = f.uids.find((id: string) => id !== user.uid);
-      if (otherId) ids.add(otherId);
-    });
-    return ids;
-  }, [friendships, user]);
-
   const chatListUsers = useMemo(() => {
     if (!user || !users) return [];
-    const list = users.filter(u => anyFriendshipUids.has(u.id));
+    // Display all community members if searching, otherwise only mutual friends
+    const list = users.filter(u => u.id !== user.uid && mutualFriendUids.has(u.id));
     if (!searchQuery) return list;
     const q = searchQuery.toLowerCase();
-    return list.filter(u => u.displayName?.toLowerCase().includes(q));
-  }, [users, searchQuery, anyFriendshipUids]);
+    return users.filter(u => u.id !== user.uid && u.displayName?.toLowerCase().includes(q));
+  }, [users, searchQuery, user, mutualFriendUids]);
 
   const filteredMessages = useMemo(() => {
     if (!searchQuery.trim()) return messages;
@@ -149,12 +152,6 @@ export default function ChatPage() {
 
   const handleStartChat = (targetUser: any) => {
     if (!user || !firestore) return;
-    const friendshipId = getChatId(user.uid, targetUser.id);
-    setDocumentNonBlocking(doc(firestore, 'friendships', friendshipId), {
-      uids: [user.uid, targetUser.id],
-      status: 'accepted',
-      createdAt: serverTimestamp()
-    }, { merge: true });
     setSelectedChatUser(targetUser);
     setActiveView('direct-chat');
   };
@@ -190,6 +187,12 @@ export default function ChatPage() {
           </header>
           <ScrollArea className="flex-1 px-4 py-6">
             <div className="max-w-3xl mx-auto space-y-4">
+              {dmList.length === 0 && (
+                <div className="py-20 text-center opacity-40">
+                  <MessageSquare className="h-12 w-12 mx-auto mb-4" />
+                  <p>Start your private conversation with {selectedChatUser.displayName}</p>
+                </div>
+              )}
               {dmList.map((msg, idx) => (
                 <div key={msg.id} className={cn("flex flex-col max-w-[85%] animate-in slide-in-from-bottom-1", msg.senderId === user.uid ? "ml-auto items-end" : "mr-auto items-start")}>
                   <div className={cn("p-4 rounded-2xl text-sm shadow-sm", msg.senderId === user.uid ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-card border border-border/40 text-foreground rounded-tl-none")}>
@@ -265,7 +268,7 @@ export default function ChatPage() {
               </>
             ) : (
               <div className="flex-1 flex items-center gap-4 animate-in slide-in-from-top-2">
-                <Input autoFocus placeholder="Search..." className="w-full h-11 bg-muted/60 border-none rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+                <Input autoFocus placeholder="Search people or posts..." className="w-full h-11 bg-muted/60 border-none rounded-2xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
                 <Button variant="ghost" size="icon" className="cursor-pointer" onClick={() => { setIsSearching(false); setSearchQuery(''); }}><X className="h-6 w-6" /></Button>
               </div>
             )}
@@ -277,17 +280,17 @@ export default function ChatPage() {
                 {!searchQuery && (
                   <section className="mb-10">
                     <h2 className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-4 px-2">Story</h2>
-                    <ScrollArea className="w-full">
+                    <ScrollArea className="w-full whitespace-nowrap">
                       <div className="flex gap-4 pb-4 px-2">
                         {users.filter(u => u.id !== user.uid).map((u) => (
                           <div key={u.id} className="flex flex-col items-center gap-2 group cursor-pointer shrink-0" onClick={() => handleStartChat(u)}>
                             <div className="p-0.5 rounded-full ring-2 ring-primary/20 group-hover:ring-primary transition-all">
-                              <Avatar className="h-14 w-14 ring-2 ring-background">
+                              <Avatar className="h-16 w-16 ring-2 ring-background">
                                 <AvatarImage src={`https://picsum.photos/seed/${u.id}/120/120`} />
                                 <AvatarFallback className="font-black">{u.displayName?.[0]}</AvatarFallback>
                               </Avatar>
                             </div>
-                            <span className="text-[10px] font-bold text-foreground/70 truncate w-14 text-center">{u.displayName?.split(' ')[0]}</span>
+                            <span className="text-[10px] font-bold text-foreground/70 truncate w-16 text-center">{u.displayName?.split(' ')[0]}</span>
                           </div>
                         ))}
                       </div>
@@ -315,13 +318,13 @@ export default function ChatPage() {
                 <h2 className="text-3xl font-black font-headline mb-8">Conversations</h2>
                 <div className="space-y-4">
                   {chatListUsers.length === 0 ? (
-                    <div className="py-20 text-center opacity-40"><UserIcon className="h-12 w-12 mx-auto mb-4" /><p>No connections yet.</p></div>
+                    <div className="py-20 text-center opacity-40"><UserIcon className="h-12 w-12 mx-auto mb-4" /><p>Find some friends to start chatting!</p></div>
                   ) : (
                     chatListUsers.map((u) => (
                       <div key={u.id} className="bg-card p-4 rounded-3xl border border-border/40 flex items-center justify-between hover:shadow-md transition-all cursor-pointer" onClick={() => handleStartChat(u)}>
                         <div className="flex items-center gap-4">
                           <Avatar className="h-12 w-12"><AvatarImage src={`https://picsum.photos/seed/${u.id}/100/100`} /></Avatar>
-                          <div><h3 className="font-bold">{u.displayName}</h3><p className="text-xs text-muted-foreground">Mutual Friend</p></div>
+                          <div><h3 className="font-bold">{u.displayName}</h3><p className="text-xs text-muted-foreground">Connected</p></div>
                         </div>
                         <Button variant="ghost" size="icon" className="rounded-full bg-primary/5 text-primary"><MessageSquare className="h-5 w-5" /></Button>
                       </div>
